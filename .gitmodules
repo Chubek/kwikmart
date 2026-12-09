@@ -1,0 +1,3 @@
+[submodule "vendored/libstone"]
+	path = vendored/libstone
+	url = https://github.com/Chubek/libstone.git

@@ -8,12 +8,16 @@ server, payment processor, production connectors, or model weights.
 ## Start here
 
 ```sh
-make -j4 check             # tests the native and Python SDKs; no network
-make demo                  # run the receiving → inventory → RFID checkout example
-make -C sdk/pos check      # work on one SDK
-make wasm-check            # optional: needs wat2wasm and Node
-make clean
+# From the repository root:
+cmake --preset dev
+cmake --build --preset dev --parallel
+ctest --preset dev
+cmake --build --preset dev --target kwikmart-demo
 ```
+
+For an SDK-only build, use `cmake -S sdk -B build/sdk`,
+`cmake --build build/sdk`, and `ctest --test-dir build/sdk`.
+See [the root README](../README.md) for the optional WASM check.
 
 The cross-language demo starts with a Python receiving draft: 12 cases
 expected, 10 accepted, 6 units per case. It posts the 60 accepted units to
@@ -26,7 +30,7 @@ received=60 sold=2 stock=58 total_cents=258
 ```
 
 The tender is simulated, and the sample does not post a supplier claim.
-You can build the main kit on Linux with Make, a C11 compiler, a C++17
+You can build the main kit on Linux with CMake, a C11 compiler, a C++17
 compiler, and Python 3.10+ with its standard SQLite module. The OpenAIpp
 adapter example uses C++20 with third-party dependencies and is not built
 by default. The separate WASM example uses WABT and Node.

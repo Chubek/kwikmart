@@ -1,0 +1,6 @@
+"$schema" = "Marble.schema.json@v1"
+name = "kwikmart"
+version = "0.1.0"
+license = "MIT"
+description = "Offline supermarket operations and SDK integration"
+entrypoint = "app/kwikmart.tly"

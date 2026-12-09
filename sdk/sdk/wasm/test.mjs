@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { makeRefillView } from "./host.mjs";
 
-const raw = await readFile(new URL("./.build/refill.wasm", import.meta.url));
+const raw = await readFile(process.argv[2] ?? new URL("./.build/refill.wasm", import.meta.url));
 const mod = await WebAssembly.compile(raw);
 assert.deepEqual(WebAssembly.Module.imports(mod), []);
 const refill = await makeRefillView(raw);

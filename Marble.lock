@@ -1,0 +1,17 @@
+{
+  "lockVersion": 1,
+  "packages": {
+    "kwikmart": {
+      "dependencies": [],
+      "entrypoint": {
+        "path": "app/kwikmart.tly",
+        "sha256": "5f7c4c4d41dc8ccab65b6db4f0dbc09e5c41dd3e8fd04363d5f0c99485bb10a3"
+      },
+      "manifestSha256": "2b1dd46f95b0128d3802f89e8288fccff5193e13584be93250ac1293b3cc032a",
+      "modules": {},
+      "path": ".",
+      "version": "0.1.0"
+    }
+  },
+  "project": "kwikmart"
+}
