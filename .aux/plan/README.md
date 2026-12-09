@@ -33,10 +33,9 @@ edited. These documents describe the inspected checkout, not a deployed system.
 | `ctest --preset dev` | 11/11 CTest entries passed |
 | `cmake --build --preset dev --target kwikmart-demo` | `received=60 sold=2 stock=58 total_cents=258` |
 
-This verifies the existing offline reference only. Optional Tilly/Cephyr and
-WASM tests, live services, hardware, crash recovery, and deployment were not
-verified. The capstone's `21` stock and `370` cents are a separate proposed
-acceptance fixture, not output of the current demo.
+This historical run verified the offline reference. Live services, hardware,
+crash recovery, and deployment were not verified. The capstone's `21` stock
+and `370` cents were a separate acceptance fixture.
 
 ## Receiving implementation evidence
 
@@ -60,8 +59,8 @@ acknowledged receipt.
 
 The pilot does not establish a hardware integration, deployment readiness,
 or reconciliation of external effects after restoring an older snapshot.
-Authentication, Tilly/WASM operator surfaces, live pilot gates, and the
-remaining expansion workflows are still open.
+Authentication, live pilot gates, and the remaining expansion workflows are
+still open.
 
 ## Plan maintenance
 

@@ -17,7 +17,6 @@ kwik_sdk_library(core kwikmart_plugin.c c_std_11)
 kwik_sdk_library(pos kwik_pos.c c_std_11)
 kwik_sdk_library(inventory inventory.cpp cxx_std_17)
 
-option(KWIKMART_WASM_TESTS "Run the existing WAT/Node refill example" OFF)
 if(BUILD_TESTING)
   find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
   foreach(name IN ITEMS core pos inventory)
@@ -59,15 +58,4 @@ if(BUILD_TESTING)
   add_custom_target(kwikmart-demo COMMAND ${demo_command}
     DEPENDS kwikmart-receiving-to-checkout VERBATIM USES_TERMINAL)
   add_test(NAME sdk.receiving_to_checkout COMMAND ${demo_command})
-
-  if(KWIKMART_WASM_TESTS)
-    find_program(KWIKMART_WAT2WASM wat2wasm REQUIRED)
-    find_program(KWIKMART_NODE NAMES node nodejs REQUIRED)
-    set(refill_wasm "${CMAKE_CURRENT_BINARY_DIR}/refill.wasm")
-    add_custom_command(OUTPUT "${refill_wasm}"
-      COMMAND "${KWIKMART_WAT2WASM}" "${kwik_sdk}/wasm/refill.wat" -o "${refill_wasm}"
-      DEPENDS "${kwik_sdk}/wasm/refill.wat" VERBATIM)
-    add_custom_target(kwikmart-wasm-fixture ALL DEPENDS "${refill_wasm}")
-    add_test(NAME sdk.wasm COMMAND "${KWIKMART_NODE}" "${kwik_sdk}/wasm/test.mjs" "${refill_wasm}")
-  endif()
 endif()

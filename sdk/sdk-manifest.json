@@ -123,16 +123,6 @@
         "technician-console-design"
       ],
       "check": "make -C sdk/maintenance check"
-    },
-    {
-      "id": "wasm",
-      "directory": "sdk/wasm",
-      "language": "WAT / JavaScript",
-      "state": "optional-reference",
-      "capabilities": [
-        "offline-wasm-gui-integration"
-      ],
-      "check": "make wasm-check"
     }
   ]
 }

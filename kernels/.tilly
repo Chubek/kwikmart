@@ -1,9 +1,0 @@
--- CCAMR manifest for the KwikMart header-only kernel imports.
-return {
-  version = 1,
-  namespace = "kwikmart",
-  prefix = "kwik-",
-  suffix = ".h",
-  export_prefix = "kmk_",
-  inline = "wrap",
-}

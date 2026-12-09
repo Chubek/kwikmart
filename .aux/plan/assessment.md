@@ -21,7 +21,7 @@ modules are not evidence of deployment or live integration.
 
 | Workbook area | Repository evidence | Remaining integration work |
 | --- | --- | --- |
-| Application and kernels | `app/kwikmart.tly`, `app/pilot/`, `kernels/` | The SQLite CLI runs the synthetic capstone and checkout queue; Tilly still prints independent snapshots |
+| Application and kernels | `app/pilot/`, `kernels/` | The Python/SQLite CLI runs the synthetic capstone and checkout queue; the C kernels expose standalone calculations |
 | Inventory, refill, reorder, categorization | `sdk/sdk/inventory/inventory.hpp`, `app/pilot/inventory_bridge.cpp`, `app/pilot/stock.py` | Durable lot views, refill, holds and reservations; reorder and categories are read-only proposals, with no buyer or catalogue approval workflow |
 | Receiving and claims | `sdk/sdk/supply/operations.py`, `app/pilot/receiving.py`, `tests/pilot_receiving.py` | Synthetic PO linkage, backorders, explicit closure, discrepancy and draft persistence; supplier linkage, authenticated approval, and corrections remain |
 | Checkout and peripherals | `sdk/sdk/pos/kwik_pos.h`, `app/pilot/pos_bridge.cpp`, `app/pilot/checkout.py` | Durable simulated tender, reconciliation and independent device jobs; live provider, lane hardware and authenticated roles remain |
@@ -31,8 +31,8 @@ modules are not evidence of deployment or live integration.
 | Security and maintenance | `sdk/sdk/security/README.md`, `sdk/sdk/maintenance/README.md` | Reference CCTV spool/review and SSH diagnostic/plan seams; no approved production maintenance execution |
 | Workforce and social | `sdk/sdk/extensions/README.md`, `hr.py`, `social.py` | Reference review workflows, not payroll or external publishing |
 | Rules, RNN, LLM, Jev | `sdk/sdk/decision/README.md` | Rules and fixtures; toy untrained RNN and optional provider seam; no validated forecasting or autonomous authority |
-| WASM and plugins | `sdk/sdk/wasm/README.md`, `sdk/sdk/core/README.md` | Read-only refill widget; trusted native read/plan ABI is not a sandbox or production extension host |
-| CI | `.github/workflows/check.yml`, `sdk/CMakeLists.txt` | Good offline baseline; optional runtimes, restart/recovery, migrations, hardware, and provider conformance are separate gates |
+| Native plugins | `sdk/sdk/core/README.md` | Trusted native read/plan ABI is not a sandbox or production extension host |
+| CI | `.github/workflows/check.yml`, `sdk/CMakeLists.txt` | Offline Python and C/C++ baseline; live hardware and provider conformance are separate gates |
 
 ## Requirements to settle before live operations
 
@@ -70,8 +70,8 @@ modules are not evidence of deployment or live integration.
   a planning assumption, not a newly imposed product requirement.
 - Favor a modular monolith with one local write authority. Do not introduce a
   distributed broker, microservices, or a general plugin marketplace first.
-- Retain C11 arithmetic/POS, C++17 inventory rules, Python draft functions, and
-  the optional Tilly orchestration layer. Do not rewrite policy in the GUI.
+- Retain C11 arithmetic/POS, C++17 inventory rules, and Python workflow and
+  draft functions.
 - Make the initial integration durable using explicit local transactions.
   Select a wider storage/provider strategy only after proving the requirements.
 - Defer live purchasing, supplier contact, payroll, social publishing, model

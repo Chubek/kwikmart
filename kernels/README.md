@@ -1,42 +1,19 @@
-# KwikMart kernels for Tilly
+# KwikMart C kernels
 
-These C11 headers expose pure calculations to Tilly through `G:ImportKernel`.
-No SDK libraries, generated code, or companion objects are needed in this
-directory. `.tilly` maps `kernels.kwikmart.NAME` to `kwik-NAME.h` and only
-exports `kmk_` functions. Each header also works as a standalone C include.
-
-## Run the example
-
-Use a Linux x86-64 build of libstone's Tilly with runtime kernel support,
-a Cephyr executable from the same checkout, and a host C compiler. From the
-KwikMart repo root, set paths to your existing tools:
-
-```sh
-export TILLY_KERNEL_PATH="$PWD/kernels"
-export TILLY_ALLOW_NATIVE_KERNELS=1
-export TILLY_CEPHYR=/path/to/cephyr
-/path/to/tilly run kernels/examples/CheckoutAndStock.tly
-```
-
-Append any other **trusted** roots with `:` separators. Tilly compiles and
-loads native code into its own process, not a sandbox. Enable that flag only
-for trusted programs, tool binaries, and kernel roots.
-
-```text
-G:ImportKernel(KStock){kernels.kwikmart.inventory};
-KStock:kmk_refill_units{0, 60, 65, 72};  -- 60
-```
+These standalone C11 headers expose pure calculations without SDK libraries,
+generated code, or companion objects. See [`tests/check.c`](tests/check.c)
+for usage examples.
 
 ## Kernel API
 
-All values cross the bridge as signed 64-bit integers. Quantities are whole
+All inputs and results are signed 64-bit integers. Quantities are whole
 units or whole cases as named, and money is in integer cents in one currency.
 Results are nonnegative on success (including zero). Check for **-1**
 (invalid input) and **-2** (a quantity, intermediate sum, or result overflows
 the signed 64-bit range) before using a result. In C these codes are
 `KMK_INVALID` and `KMK_OVERFLOW`.
 
-| Import suffix | Function | Result |
+| Header suffix | Function | Result |
 | --- | --- | --- |
 | `receiving` | `kmk_accepted_units(accepted, units_per_case)` | Saleable/accepted units only; case size must be positive. |
 | `receiving` | `kmk_short_cases(expected, accepted, rejected)` | Cases not delivered at all. |
@@ -58,10 +35,10 @@ not reserve, order, sell, dispense, or post anything.
 ## Tests
 
 ```sh
-sh kernels/tests/check.sh                          # strict C11 and edge cases
-sh kernels/tests/check.sh /path/to/tilly /path/to/cephyr  # also check and run .tly
+cmake --preset dev
+cmake --build --preset dev --target kwikmart-kernels-test
+ctest --preset dev -R '^kernels\.c$'
 ```
 
-The example checks all three imports, including the eight-argument reorder
-call and signed invalid-input/overflow results. The C tests also exercise
+The C tests cover all three headers, including invalid input, overflow,
 rounding, empty counts, and `INT64_MAX` boundaries.

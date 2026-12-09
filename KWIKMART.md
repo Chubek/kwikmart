@@ -52,8 +52,8 @@ adapter contracts. Kernels answer narrow questions from explicit inputs.
   ------------------------------------------------------------------------
   Layer          What it owns                  Example
   -------------- ----------------------------- ---------------------------
-  Store workflow Chooses what action to        Tilly selects a receiving
-                 request and shows the result. or checkout calculation.
+  Store workflow Chooses what action to        The Python CLI runs a
+                 request and shows the result. receiving or checkout command.
 
   SDK            Applies business rules and    The inventory ledger
                  separates drafts from         rejects a duplicate stock
@@ -387,7 +387,7 @@ external publishing adapter sends it.
 
 PLATFORM / 10
 
-Decision support and the GUI
+Decision support
 
 Choose the simplest decision tool that can answer the question. Keep
 operational approval with the role responsible for the outcome.
@@ -410,10 +410,6 @@ operational approval with the role responsible for the outcome.
 
   Jev routing     Route a note into a small   Mock routing, not
                   set of typed outcomes.      autonomous execution.
-
-  WASM widget     Run a portable calculation  Read-only shelf refill
-                  in a host UI.               example, not a complete
-                                              multi-platform GUI.
   -----------------------------------------------------------------------
 
 A suggestion needs an exit path
@@ -423,7 +419,7 @@ option to reject or escalate. Use a deterministic calculation for ledger
 and money changes; do not treat generated text as evidence that a write
 occurred.
 
-Reference: Decision support and WASM examples
+Reference: Decision support SDK examples
 
 Exercise 10. An assistant proposes ordering 24 units while the reorder
 rule recommends 12. What should a buyer compare, and which output, if
@@ -435,8 +431,7 @@ Run the offline reference
 
 Use a Linux checkout and the documented toolchain: CMake 3.21+, Make,
 C11 and C++17 compilers, and Python 3.10+ with SQLite. Once the source
-and tools are present, the default build needs no libstone checkout,
-credentials, or network.
+and tools are present, the build runs offline.
 
   cmake --preset dev
 
@@ -454,27 +449,17 @@ This fixture connects a Python receiving draft, a C++ inventory ledger,
 and C point-of-sale logic. Expect the same outcome after repeated RFID
 and ledger events. It uses simulated tender.
 
-What the optional Tilly fixture proves
-
-The Tilly preview imports pure C11 kernels through Cephyr. Its outputs
-60, 12 and 258 come from independent snapshots: accepted units,
-recommended order units and checkout cents. It does not link those calls
-into a stock transaction. Follow the repository setup instructions if
-you have trusted Tilly and Cephyr builds; native kernels are loaded
-in-process.
-
-Reference: Build commands and optional Tilly setup
-
-Reference: Tilly entry point and three fixture inputs
+Reference: [Build commands](README.md#build-and-test) and the
+[local store pilot](docs/store-pilot.md).
 
 Where to make changes
 
   -----------------------------------------------------------------------
   If you need to change…                Start in…
   ------------------------------------- ---------------------------------
-  Workflow and visible inputs/outputs   app/ and the Marble manifest
+  Workflow and visible inputs/outputs   app/pilot/
 
-  Pure integer calculation              kernels/ and its C/Tilly tests
+  Pure integer calculation             kernels/ and its C tests
 
   Ledger, cart rules, adapter behavior  sdk/ and application integration
                                         tests

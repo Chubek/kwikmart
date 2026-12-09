@@ -9,7 +9,7 @@
 | Sensor incident / freshness disposition | @kwikmart-cold-chain / @kwikmart-fresh-disposition | @kwikmart-lot-recall |
 | Count variance, transfer, shelf reset, substitution | The corresponding feature skill | @kwikmart-inventory-ledger or @kwikmart-pos-checkout |
 | Provider and extension boundaries | @kwikmart-sdk-contracts | @kwikmart-storage-adapters / @kwikmart-security-sdk |
-| Client offline path / model assistance | @kwikmart-wasm-offline / @kwikmart-decision-support | Actual command owner |
+| Model assistance | @kwikmart-decision-support | Actual command owner |
 | Cut a release | @kwikmart-release-evidence | Skills for affected boundaries |
 
 ## Working ownership model

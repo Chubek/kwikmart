@@ -20,8 +20,8 @@ inventory `Ledger` to validate receipts. `show-order` derives the store/SKU
 backroom total from receipt movements and shelf refills. For individual lot
 locations, holds, reservations and checkout, see the [store pilot](store-pilot.md).
 
-The CLI uses synthetic orders, items, and identities. Live supplier contact,
-receipt corrections, and the Tilly bridge remain outside this workflow.
+The CLI uses synthetic orders, items, and identities. Live supplier contact
+and receipt corrections remain outside this workflow.
 Keep the pilot database on local disk.
 
 An open line reports undelivered cases: ordered minus cumulative accepted and

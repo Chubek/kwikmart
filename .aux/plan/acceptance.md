@@ -113,8 +113,6 @@ cmake --build --preset dev --target kwikmart-demo
 Register new durable-workflow tests in root/SDK CMake so the normal CTest gate
 executes them offline. Document exact new CLI and fault-control commands when
 those interfaces exist; do not publish invented executable names as runnable.
-Optional Tilly/Cephyr and WASM checks must be reported separately from the
-default gate, with their actual tools and results.
 
 For every slice, record revision, schema version, command, test output, expected
 and observed durable state, integration gaps, and rollout guard. Have a separate

@@ -7,15 +7,14 @@ broader pilot; their live acceptance gates remain open.
 ## Architecture and durable ownership
 
 Use a local modular workflow host with one serialized write authority and a
-transactional database on local disk. Start with a CLI; then expose typed
-commands to a Tilly workflow. Keep kernels pure and SDK rules authoritative.
+transactional database on local disk. Expose typed commands through the
+Python CLI. Keep kernels pure and SDK rules authoritative.
 
 For the first receiving slice, use a Python host with a SQLite transaction and
 a narrow subprocess boundary to the existing C++17 inventory ledger. This
 keeps Python receiving calculations in process and uses the existing native
-movement rules without adding native SQLite tooling. Decide the C POS and
-Tilly boundaries when those entry points are integrated. The existing read-only
-Tilly snapshots remain available.
+movement rules without adding native SQLite tooling. Checkout uses the C POS
+SDK through a native subprocess bridge.
 
 SQLite is the proposed first durable backend. The existing Python adapter does
 not expose the necessary multi-record transaction API. Explicitly design a
@@ -61,9 +60,9 @@ payment provider or a physical device. Report unknown outcomes explicitly.
 Depends on: the current passing baseline. Owner: integration/contracts lead.
 
 - Add an architecture decision in `docs/` describing the local host, transaction
-  boundary, Python/native exchange, and optional Tilly bridge. Define one
-  versioned command/result format and errors: invalid, unauthorized, conflict,
-  insufficient/unavailable stock, retryable, and unknown external outcome.
+  boundary and Python/native exchange. Define one versioned command/result
+  format and errors: invalid, unauthorized, conflict, insufficient/unavailable
+  stock, retryable, and unknown external outcome.
 - Prove that a receiving draft can produce a candidate movement that passes
   the native ledger's validation against committed history. Transfer the item,
   movement IDs and quantities to the native subprocess without a shell. Keep
@@ -74,12 +73,11 @@ Depends on: the current passing baseline. Owner: integration/contracts lead.
   corrections, claim approval, and tender exceptions. Document unresolved live
   policy decisions rather than silently selecting commercial rules.
 
-Likely paths: `docs/`, `app/`, `tests/`, root and `sdk/CMakeLists.txt` only where
-the optional bridge/host target requires them.
+Likely paths: `docs/`, `app/`, and `tests/`; update CMake where build targets
+or test registration require it.
 
 Exit for the CLI: a tested thin boundary and reviewed contract; the default
-baseline still passes. The later Tilly bridge has its own exit gate: a trusted
-Tilly/Cephyr run.
+baseline still passes.
 
 ## P1 — Durable inventory foundation
 
@@ -110,8 +108,7 @@ rebuild is exact, and an independent reviewer can reproduce the recovery test.
 
 Depends on: P1. Owner: receiving lead; inventory remains quantity authority.
 
-Entry: CLI receipt workflow, followed by a Tilly workflow using the same command
-contract once its bridge passes. Actors: receiver and discrepancy reviewer.
+Entry: CLI receipt workflow. Actors: receiver and discrepancy reviewer.
 Start with an empty store, a GFR SKU, and an open synthetic PO line for 12 cases
 at 6 units/case and 1,450 cents/case. CLI actor fields are training identifiers;
 live approval requires authenticated roles.
@@ -198,7 +195,7 @@ Depends on: P4. Owner: release/operations lead, with named store reviewers.
 
 - Add an operator queue for pending, failed and uncertain commands, with a
   reconciliation view joining receipt, stock, sale, tender and device job IDs.
-  Make committed versus pending state unambiguous in the CLI/Tilly UI.
+  Make committed versus pending state unambiguous in the CLI.
 - Enforce authenticated roles at command boundaries; bind approvals to versions.
   Add audit access controls, retention, redacted logs, disk-capacity alerts and
   metrics for outbox age, unknown tenders, conflicts, and unreconciled jobs.
@@ -231,7 +228,6 @@ Depends on: pilot gates; each row also needs its own policy and release review.
 | Returns and deposits | Original sale/tender links; bounded return/refund entitlement, restock inspection and idempotent refund |
 | Planogram resets | Versioned layout/tasks, labels and aisle completion evidence; stale task rejection |
 | LAN or hosted storage | Explicit capability contract, real local conformance plus provider emulator/sandbox, conditional transactions and recovery tests; never shared SQLite over LAN storage |
-| WASM/offline operator UI | Stable command/query API, platform bridges, sync conflicts and stale-data policy; never treat an offline local estimate as a committed sale |
 | Workforce and social | Separate sensitive stores/roles, version-bound approvals, publishing intents; no implicit payroll or external send |
 | Security and maintenance | Separate principals, retention and review queues, host identity and explicit repair approval; no automated accusation or unrestricted repair executor |
 | Decision support | Authorized read-only snapshots, provenance and deterministic baseline; forecast validation before use, no model authority to approve writes |

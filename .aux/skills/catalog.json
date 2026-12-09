@@ -16,7 +16,6 @@
     "kwikmart-substitutions": "Implement pickup substitute suggestions, customer opt-outs, allergen comparison, and substitution approval.",
     "kwikmart-pos-checkout": "Build checkout/POS SDK extensions for RFID, payment, returns, receipt printing, bag vending, and bag imprint spooling.",
     "kwikmart-storage-adapters": "Implement KwikMart Storage Adapter SDK, local or LAN persistence, cloud vendors, and SQL/NoSQL/key-value conformance.",
-    "kwikmart-wasm-offline": "Build the KwikMart multi-platform WASM UI, platform bridges, sync conflicts, and offline operator workflows.",
     "kwikmart-decision-support": "Build or evaluate KwikMart expert rules, offline RNN forecasts, and OpenAI-protocol LLM assistance via OpenAIpp.",
     "kwikmart-security-sdk": "Design KwikMart Security SDK isolation, defensive network/offline controls, CCTV adapters, and recording spool retention.",
     "kwikmart-workforce": "Develop HR extensions for scheduling, leave, pay proposals, and access-controlled employee concern workflows.",

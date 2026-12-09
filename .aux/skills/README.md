@@ -1,6 +1,6 @@
 # KwikMart OpenCode harness skills · 1.0.0
 
-Twenty project-local skills for planning, building and reviewing KwikMart.
+Nineteen project-local skills for planning, building and reviewing KwikMart.
 These are development playbooks, not an implementation of KwikMart, a plugin
 bundle, or a claim that the features already ship. They adopt the checkout's
 actual architecture and test commands rather than prescribe a new stack.
@@ -50,7 +50,7 @@ demonstrate that stock and claim counts do not change. Do not send the claim.
 | Area | Skill IDs (prefix each with `kwikmart-`) |
 | --- | --- |
 | Harness and delivery | `slice`, `release-evidence` |
-| Platform boundaries | `sdk-contracts`, `storage-adapters`, `wasm-offline`, `decision-support` |
+| Platform boundaries | `sdk-contracts`, `storage-adapters`, `decision-support` |
 | Inventory and movement | `inventory-ledger`, `receiving-claims`, `stocking-reorder`, `shrink`, `transfers`, `planogram` |
 | Freshness and safety | `lot-recall`, `cold-chain`, `fresh-disposition`, `substitutions` |
 | Checkout and operations | `pos-checkout`, `security-sdk`, `workforce`, `social-extensions` |

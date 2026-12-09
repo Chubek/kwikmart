@@ -17,7 +17,6 @@ cmake --build --preset dev --target kwikmart-demo
 
 For an SDK-only build, use `cmake -S sdk -B build/sdk`,
 `cmake --build build/sdk`, and `ctest --test-dir build/sdk`.
-See [the root README](../README.md) for the optional WASM check.
 
 The cross-language demo starts with a Python receiving draft: 12 cases
 expected, 10 accepted, 6 units per case. It posts the 60 accepted units to
@@ -33,7 +32,7 @@ The tender is simulated, and the sample does not post a supplier claim.
 You can build the main kit on Linux with CMake, a C11 compiler, a C++17
 compiler, and Python 3.10+ with its standard SQLite module. The OpenAIpp
 adapter example uses C++20 with third-party dependencies and is not built
-by default. The separate WASM example uses WABT and Node.
+by default.
 
 ## What's included
 
@@ -48,7 +47,6 @@ by default. The separate WASM example uses WABT and Node.
 | [HR / Workforce and Social Media](sdk/extensions/) | Python `sdk.extensions` | Shifts, parental leave, compensation proposals/approvals, confidential HR intake, social draft approval and queueing |
 | [Decision Support](sdk/decision/) | Python and optional C++20 | Expert rules, offline toy RNN, OpenAI-compatible response fixtures, OpenAIpp seam, and Jev mock routing |
 | [Recovery Console / Maintenance](sdk/maintenance/) | Python `kwikmaint_sdk.py` | Typed SSH diagnostics and repair-plan client, a local protocol fixture, and technician terminal/desktop integration guidance |
-| [WASM GUI integration](sdk/wasm/) | WAT and JS host | Import-free WebAssembly refill widget logic; browser/Node host contract, read-only |
 
 Each module has its own public entry point and README. Use the root
 `sdk-manifest.json` for machine discovery. The native interfaces use
