@@ -1,0 +1,30 @@
+G:Declare(Program, type: CLI, specs: YAML)
+{
+  $schema: "CLISpecs.schema.json@v1"
+  name: "KwikMart kernel smoke test"
+};
+
+G:ImportKernel(KReceive){kernels.kwikmart.receiving};
+G:ImportKernel(KStock){kernels.kwikmart.inventory};
+G:ImportKernel(KPOS){kernels.kwikmart.pos};
+
+-- Expected 12 cases; 10 accepted at 6 units each, plus one rejected.
+KReceive:kmk_accepted_units{10, 6};
+KReceive:kmk_short_cases{12, 10, 1};
+KReceive:kmk_overage_cases{12, 10, 1};
+KReceive:kmk_claim_cents{12, 10, 500};
+
+-- Only 60 units are available in the backroom for a shelf target of 65.
+KStock:kmk_refill_units{0, 60, 65, 72};
+KStock:kmk_refill_shortfall{0, 60, 65, 72};
+
+-- Position 8; trigger 10; target 20; order 12 (two 6-unit cases).
+KStock:kmk_reorder_units{5, 1, 2, 5, 2, 2, 0, 6};
+
+KPOS:kmk_line_cents{129, 2};
+KPOS:kmk_bag_count{9, 4};
+KPOS:kmk_due_cents{258, 8, 15};
+
+-- Errors are signed results, not successful values.
+KPOS:kmk_bag_count{9, 0};
+KPOS:kmk_line_cents{4611686018427387904, 2};
