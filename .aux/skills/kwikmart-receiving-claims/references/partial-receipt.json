@@ -1,0 +1,44 @@
+{
+  "case_id": "partial-complete-receipt",
+  "scope": {
+    "tenant": "test-coop",
+    "store": "test-01"
+  },
+  "purchase_order": {
+    "id": "po-test-002",
+    "line": "1",
+    "sku": "test-sku-009",
+    "ordered_cases": 12,
+    "units_per_case": 6
+  },
+  "receipt": {
+    "command_id": "receipt-test-003",
+    "delivered_cases": 10,
+    "accepted_cases": 10,
+    "rejected_cases": 0,
+    "lot": "lot-demo-A",
+    "close_line": true
+  },
+  "expected": {
+    "movement_count": 1,
+    "on_hand_delta_units": 60,
+    "claim_draft_count": 1,
+    "short_cases": 2,
+    "short_units": 12,
+    "supplier_contacted": false
+  },
+  "retry": {
+    "same_command_expected_additional_movements": 0,
+    "same_command_expected_additional_claims": 0,
+    "changed_command": {
+      "delivered_cases": 9,
+      "accepted_cases": 9
+    },
+    "same_key_changed_payload_expected": "conflict"
+  },
+  "control": {
+    "close_line": false,
+    "expected_open_backorder_cases": 2,
+    "expected_claim_draft_count": 0
+  }
+}

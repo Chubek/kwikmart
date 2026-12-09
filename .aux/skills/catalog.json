@@ -1,0 +1,26 @@
+{
+  "archive_version": "1.0.0",
+  "target": "OpenCode V2",
+  "skills": {
+    "kwikmart-slice": "Plan or implement a KwikMart vertical slice; route ownership, dependencies, and acceptance evidence for a new feature.",
+    "kwikmart-sdk-contracts": "Design or change a KwikMart SDK contract, adapter manifest, capability model, ABI, or extension host.",
+    "kwikmart-inventory-ledger": "Implement KwikMart inventory ledger, GFR/GNFR separation, inventory balances, reservations, movements, and stock adjustments.",
+    "kwikmart-receiving-claims": "Build receiving, purchase-order matching, delivery variances, lot intake, and supplier credit-claim drafts.",
+    "kwikmart-stocking-reorder": "Implement department stocking tasks, smart reorder recommendations, or suggested inventory categorization; distinguish these three workflows.",
+    "kwikmart-lot-recall": "Develop product-lot lineage, recall scoping, checkout holds, lot removals, and recall audit evidence.",
+    "kwikmart-cold-chain": "Implement cooler or freezer telemetry adapters, excursion detection, incident queues, and auditable stock holds.",
+    "kwikmart-fresh-disposition": "Build fresh markdown suggestions, donation eligibility, waste recording, and shelf-life disposition workflows.",
+    "kwikmart-shrink": "Implement count sessions, inventory variance reconciliation, shrink reports, and approved compensating adjustments.",
+    "kwikmart-transfers": "Design inter-store stock balancing, transfer suggestions, shipping and receiving, and in-transit reconciliation.",
+    "kwikmart-planogram": "Implement shelf layout versioning, planogram resets, shelf-label generation, and aisle completion evidence.",
+    "kwikmart-substitutions": "Implement pickup substitute suggestions, customer opt-outs, allergen comparison, and substitution approval.",
+    "kwikmart-pos-checkout": "Build checkout/POS SDK extensions for RFID, payment, returns, receipt printing, bag vending, and bag imprint spooling.",
+    "kwikmart-storage-adapters": "Implement KwikMart Storage Adapter SDK, local or LAN persistence, cloud vendors, and SQL/NoSQL/key-value conformance.",
+    "kwikmart-wasm-offline": "Build the KwikMart multi-platform WASM UI, platform bridges, sync conflicts, and offline operator workflows.",
+    "kwikmart-decision-support": "Build or evaluate KwikMart expert rules, offline RNN forecasts, and OpenAI-protocol LLM assistance via OpenAIpp.",
+    "kwikmart-security-sdk": "Design KwikMart Security SDK isolation, defensive network/offline controls, CCTV adapters, and recording spool retention.",
+    "kwikmart-workforce": "Develop HR extensions for scheduling, leave, pay proposals, and access-controlled employee concern workflows.",
+    "kwikmart-social-extensions": "Build social media management plugins, platform adapters, editorial approvals, publishing queues, and marketing report imports.",
+    "kwikmart-release-evidence": "Review or release a KwikMart change; build a repeatable, evidence-led gate for migrations, compatibility, privacy, and recovery."
+  }
+}

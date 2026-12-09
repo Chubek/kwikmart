@@ -1,0 +1,138 @@
+{
+  "name": "kwikmart-sdk",
+  "version": "0.1.0",
+  "modules": [
+    {
+      "id": "core",
+      "directory": "sdk/core",
+      "language": "C11",
+      "state": "reference",
+      "capabilities": [
+        "platform",
+        "native-plugin-abi"
+      ],
+      "check": "make -C sdk/core check"
+    },
+    {
+      "id": "inventory",
+      "directory": "sdk/inventory",
+      "language": "C++17",
+      "state": "reference",
+      "capabilities": [
+        "inventory-gfr-gnfr",
+        "stocking",
+        "smart-categorization",
+        "smart-reorder",
+        "planogram"
+      ],
+      "check": "make -C sdk/inventory check"
+    },
+    {
+      "id": "pos",
+      "directory": "sdk/pos",
+      "language": "C11",
+      "state": "reference",
+      "capabilities": [
+        "point-of-sale",
+        "rfid-checkout",
+        "bag-planning",
+        "auto-printing"
+      ],
+      "check": "make -C sdk/pos check"
+    },
+    {
+      "id": "supply",
+      "directory": "sdk/supply",
+      "language": "Python 3.10+",
+      "state": "drafts",
+      "capabilities": [
+        "receiving-supplier-claims",
+        "shrink",
+        "transfers",
+        "recall-lot-trace",
+        "markdown-donation",
+        "cold-chain",
+        "substitutions-allergens",
+        "fresh-production-yield",
+        "pickup",
+        "returnables-deposits"
+      ],
+      "check": "make -C sdk/supply check"
+    },
+    {
+      "id": "storage",
+      "directory": "sdk/storage",
+      "language": "Python 3.10+",
+      "state": "local-and-fixture",
+      "capabilities": [
+        "storage-adapters",
+        "sqlite",
+        "document",
+        "key-value",
+        "lan-saas-fixture",
+        "aws-azure-extension-notes"
+      ],
+      "check": "make -C sdk/storage check"
+    },
+    {
+      "id": "security",
+      "directory": "sdk/security",
+      "language": "Python 3.10+",
+      "state": "local-and-fixture",
+      "capabilities": [
+        "cctv-adapter",
+        "offline-tape-spool",
+        "human-review-queue"
+      ],
+      "check": "make -C sdk/security check"
+    },
+    {
+      "id": "extensions",
+      "directory": "sdk/extensions",
+      "language": "Python 3.10+",
+      "state": "reference",
+      "capabilities": [
+        "employee-management",
+        "hr-plugins",
+        "social-media-plugins"
+      ],
+      "check": "make -C sdk/extensions check"
+    },
+    {
+      "id": "decision",
+      "directory": "sdk/decision",
+      "language": "Python 3.10+ / optional C++20",
+      "state": "fixtures-and-optional-adapter",
+      "capabilities": [
+        "expert-systems",
+        "offline-rnn",
+        "openai-compatible",
+        "openai-pp",
+        "jev-mock"
+      ],
+      "check": "make -C sdk/decision check"
+    },
+    {
+      "id": "maintenance",
+      "directory": "sdk/maintenance",
+      "language": "Python 3.10+",
+      "state": "sdk-and-protocol-fixture",
+      "capabilities": [
+        "ssh-diagnostics",
+        "repair-plan",
+        "technician-console-design"
+      ],
+      "check": "make -C sdk/maintenance check"
+    },
+    {
+      "id": "wasm",
+      "directory": "sdk/wasm",
+      "language": "WAT / JavaScript",
+      "state": "optional-reference",
+      "capabilities": [
+        "offline-wasm-gui-integration"
+      ],
+      "check": "make wasm-check"
+    }
+  ]
+}
