@@ -1,8 +1,8 @@
 # Supply and fulfillment SDKs
 
 Python 3.10+ standard-library reference code. Run `make check` in this
-directory. From the ZIP root, import these APIs as `sdk.supply`; from
-the `sdk/` directory, import them as `supply`.
+directory. With the SDK kit root (`sdk/`) on `sys.path`, import these APIs as
+`sdk.supply`; with `sdk/sdk/` on `sys.path`, import them as `supply`.
 
 | SDK | Entry point | Result |
 | --- | --- | --- |

@@ -419,6 +419,17 @@ class ResolutionValidation(ShipmentTestCase):
 
 
 class TimestampValidation(ShipmentTestCase):
+    def test_dispatch_before_manifest_creation_rejected(self):
+        with self.rejected():
+            lifecycle.apply(record(created_at=utc(2)),
+                            command("dispatch", "D1", hours=1))
+
+    def test_receipt_before_dispatch_rejected(self):
+        data = lifecycle.apply(record(), command("dispatch", "D1", hours=2))
+        with self.rejected():
+            lifecycle.apply(data, receipt("R1", "RC1", hours=1,
+                                          accepted={"sku-a/L1": 5}))
+
     def test_dispatch_after_sell_by_rejected(self):
         with self.rejected():
             lifecycle.apply(record(sell_by=utc(3)),

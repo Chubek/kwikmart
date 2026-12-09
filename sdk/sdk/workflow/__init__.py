@@ -139,6 +139,8 @@ class Runner:
             event: dict, event_type: str = "manual", grants: Iterable[str] = (),
             retry_failed: bool = False) -> Run:
         """Start or continue an event; only explicitly replay-safe actions can retry."""
+        if type(retry_failed) is not bool:
+            raise ValueError("retry_failed must be a boolean")
         key = _key(store_id, run_id)
         actor = name(actor, "actor")
         if event_type != workflow.event_type:

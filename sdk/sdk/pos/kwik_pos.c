@@ -23,8 +23,10 @@ static int valid(const km_pos_cart *c) { return c && c->sale[0]; }
 
 km_pos_status km_pos_init(km_pos_cart *c, const char *sale) {
     if (!c || !ident(sale, sizeof c->sale)) return KM_POS_INVALID;
+    char sale_copy[sizeof c->sale];
+    strcpy(sale_copy, sale);
     memset(c, 0, sizeof *c);
-    strcpy(c->sale, sale);
+    strcpy(c->sale, sale_copy);
     return KM_POS_OK;
 }
 

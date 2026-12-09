@@ -22,7 +22,8 @@ CANDIDATE_EVIDENCE = contract.evidence(["SOY"])
 SAFE_SAFETY = {
     "proposable": True,
     "reasons": [],
-    "differences": {"added": [], "removed": [], "changed": [], "unknown": False},
+    "differences": {"added": ["soy"], "removed": ["milk"], "changed": [],
+                    "unknown": False},
 }
 
 

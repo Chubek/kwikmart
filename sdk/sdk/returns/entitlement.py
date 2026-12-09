@@ -53,7 +53,7 @@ def sale_data(*, store_id, sale_id, receipt_id, tender_id, currency,
         allocated_minor += sold_units * unit_refund_minor
         canonical_lines[line_id] = {
             "sku": sku,
-            "kind": kind,
+            "kind": str.__str__(kind),
             "sold_units": sold_units,
             "unit_refund_minor": unit_refund_minor,
             "prior_refunded_units": prior_units,

@@ -1,4 +1,8 @@
 from datetime import datetime, timedelta, timezone
+import os
+from pathlib import Path
+import subprocess
+import sys
 import unittest
 
 from supply import (
@@ -10,6 +14,20 @@ from supply import (
 
 
 class SupplyCases(unittest.TestCase):
+    def test_documented_import_roots(self):
+        repo_root = Path(__file__).resolve().parents[4]
+        for import_root, module in (("sdk", "sdk.supply"),
+                                    ("sdk/sdk", "supply")):
+            with self.subTest(import_root=import_root):
+                env = os.environ.copy()
+                env["PYTHONPATH"] = str(repo_root / import_root)
+                result = subprocess.run(
+                    [sys.executable, "-B", "-c",
+                     f"from {module} import receive; assert receive(1, 1, 1).accepted_units == 1"],
+                    cwd=repo_root, env=env, capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_receiving_reference_fixture(self):
         r = receive(12, 10, 6, case_cost_cents=1450)
         self.assertEqual((r.accepted_units, r.short_cases, r.claim_cents, r.status),

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from . import contract
+from . import contract, safety
 from ..supply.validate import integer, nonempty
 
 __all__ = ["create_data", "apply"]
@@ -30,19 +30,6 @@ _TRANSITIONS = {
     "reject": "proposed",
     "unavailable": "draft",
 }
-
-
-def _canonical_evidence(value, label):
-    """Return contract-canonical allergen evidence from a caller mapping."""
-    if type(value) is not dict:
-        raise ValueError(f"{label} must be a mapping")
-    return contract.evidence(
-        contains=value.get("contains", ()),
-        may_contain=value.get("may_contain", ()),
-        # ``complete`` is read without a default: a missing key fails closed
-        # rather than being silently recorded as complete evidence.
-        complete=value.get("complete"),
-    )
 
 
 def _normalize_at(value):
@@ -69,8 +56,8 @@ def _normalize_candidate(value):
         "units": integer(value.get("units"), "candidate units", floor=1),
         "price_cents": integer(value.get("price_cents"),
                                "candidate price cents"),
-        "evidence": _canonical_evidence(value.get("evidence"),
-                                        "candidate evidence"),
+        "evidence": safety._canonical_evidence(value.get("evidence"),
+                                               "candidate evidence"),
     }
 
 
@@ -167,8 +154,8 @@ def create_data(*, store_id, order_id, line_id, ordered_sku, ordered_units,
         "ordered": {
             "sku": ordered_sku,
             "units": ordered_units,
-            "evidence": _canonical_evidence(ordered_evidence,
-                                            "ordered evidence"),
+            "evidence": safety._canonical_evidence(ordered_evidence,
+                                                   "ordered evidence"),
         },
         "request": {
             "requested_units": requested_units,
@@ -257,14 +244,18 @@ def apply(data, command) -> dict:
         max_price = request.get("max_price_cents")
         if max_price is not None and candidate["price_cents"] > max_price:
             raise ValueError("candidate price exceeds the customer's maximum")
-        safety = normalized["safety"]
-        if not safety["proposable"]:
-            raise ValueError("safety does not allow this proposal")
-        # ``reasons`` and ``differences`` were already required to be present
-        # (and well-formed) by ``_normalize_safety``; a proposable verdict may
-        # legitimately carry an empty ``reasons`` list.
+        verdict = safety.compare(
+            ordered_evidence=ordered.get("evidence"),
+            candidate_evidence=candidate["evidence"],
+            avoidance_codes=request.get("avoidance_codes"),
+        )
+        if not verdict["proposable"]:
+            raise ValueError("allergen evidence does not allow this proposal")
+        if normalized["safety"] != verdict:
+            raise ValueError("supplied safety verdict does not match the evidence")
+        normalized["safety"] = verdict
         new_data["candidate"] = candidate
-        new_data["safety"] = safety
+        new_data["safety"] = verdict
         new_data["status"] = "proposed"
     elif kind == "approve":
         new_data["approval"] = {"command_id": command_id,

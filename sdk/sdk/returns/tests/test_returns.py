@@ -5,6 +5,7 @@ It does not call a payment provider or post inventory.
 """
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from enum import Enum
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -20,6 +21,27 @@ SALE = "sale-1"
 RETURN = "return-1"
 DEPOSIT = "deposit-1"
 MERCH = "merch-1"
+
+
+class Text(str, Enum):
+    STORE = STORE
+    SALE = SALE
+    DEPOSIT = DEPOSIT
+    SKU = "drink"
+    CAD = "CAD"
+    DEPOSIT_KIND = "deposit"
+    REQUEST = "request"
+    LINE_FIELD = "line_id"
+    RETURN = RETURN
+    COMMAND = "cmd-request"
+    CLERK = "clerk-1"
+    UNKNOWN = "unknown"
+    REFERENCE = "pending-ref"
+
+
+class HidesSlash(str):
+    def __contains__(self, item):
+        return False
 
 
 def register(api, **overrides):
@@ -174,6 +196,55 @@ class SQLiteReturnsTest(unittest.TestCase):
             extra = send(api, "request", final.revision, return_id="return-extra",
                          command_id="cmd-extra", line_id=DEPOSIT, requested_units=2)
             self.assert_capacity(extra, deposit=0)
+
+    def test_identifier_validation_uses_underlying_text(self):
+        common = dict(
+            receipt_id="receipt-1", tender_id="tender-1", currency="CAD",
+            captured_minor=1, sold_at=SOLD_AT,
+            lines=[dict(line_id="line-1", sku="sku", kind="merchandise",
+                        sold_units=1, unit_refund_minor=1)],
+            grants={"returns.register"},
+        )
+        with self.coordinator() as api:
+            for field in ("store_id", "sale_id"):
+                arguments = common | {"store_id": "store-1", "sale_id": "sale-1",
+                                      field: HidesSlash("a/b")}
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, "slash"):
+                    api.register(**arguments)
+
+    def test_string_enum_sale_evidence_is_stored_as_plain_text(self):
+        line = dict(line_id=Text.DEPOSIT, sku=Text.SKU, kind=Text.DEPOSIT_KIND,
+                    sold_units=1, unit_refund_minor=65)
+        with self.coordinator() as api:
+            seed = register(api, store_id=Text.STORE, sale_id=Text.SALE,
+                            currency=Text.CAD, lines=[line])
+            canonical = dict(line_id=DEPOSIT, sku="drink", kind="deposit",
+                             sold_units=1, unit_refund_minor=65)
+            self.assertEqual(register(api, lines=[canonical]), seed)
+            self.assertIs(type(seed.data["sale"]["currency"]), str)
+            self.assertEqual(seed.data["sale"]["lines"][DEPOSIT]["sku"], "drink")
+        with self.coordinator() as api:
+            self.assertEqual(view(api), seed)
+
+    def test_string_enum_command_replays_as_plain_text_after_reopen(self):
+        with self.coordinator() as api:
+            seed = register(api)
+            requested = send(api, Text.REQUEST, seed.revision, return_id=Text.RETURN,
+                             command_id=Text.COMMAND, actor=Text.CLERK, requested_units=1,
+                             grants={"returns.request"}, **{Text.LINE_FIELD: Text.DEPOSIT})
+            inspected = send(api, "inspect", requested.revision, actor="inspector",
+                             accepted_units=1, restock_units=0)
+            approved = send(api, "approve", inspected.revision)
+            pending = send(api, "resolve", approved.revision,
+                           attempt_id=attempt_id(STORE, SALE, RETURN),
+                           outcome=Text.UNKNOWN, provider_reference=Text.REFERENCE)
+        with self.coordinator() as api:
+            self.assertEqual(send(api, "request", seed.revision, line_id=DEPOSIT,
+                                  requested_units=1), pending)
+            self.assertEqual(send(api, "resolve", approved.revision,
+                                  attempt_id=attempt_id(STORE, SALE, RETURN),
+                                  outcome="unknown", provider_reference="pending-ref"), pending)
+            self.assertEqual(view(api), pending)
 
     def test_denied_operations_require_exact_grants_before_storage_access(self):
         request = dict(line_id=DEPOSIT, requested_units=1)

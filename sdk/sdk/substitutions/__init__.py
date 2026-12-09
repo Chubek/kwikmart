@@ -94,16 +94,19 @@ class Coordinator:
 
     def command(self, kind, *, store_id, order_id, line_id, command_id, actor,
                 at, expected_revision, grants=(), **fields) -> Observation:
-        """The single durable write path; ``lifecycle.apply`` is pure and replay-aware."""
+        """Apply a command; a supplied proposal verdict must match the evidence."""
         integer(expected_revision, "expected revision", floor=1)
         capability = _CAPABILITIES.get(kind)
         if capability is None:
             raise ValueError(f"unknown command kind: {kind!r}")
         contract.require(grants, capability)
         key = contract.request_key(store_id, order_id, line_id)
-        record = self._record(key)
-        if record.revision != expected_revision:
-            raise Conflict("substitution request changed; reload before writing")
+        return self._apply_command(kind, key=key, record=self._record(key),
+                                   command_id=command_id, actor=actor, at=at,
+                                   expected_revision=expected_revision, fields=fields)
+
+    def _apply_command(self, kind, *, key, record, command_id, actor, at,
+                       expected_revision, fields) -> Observation:
         command = {
             "command_id": contract.identifier(command_id, "command ID"),
             "kind": kind,
@@ -113,6 +116,14 @@ class Coordinator:
         if set(fields) & set(command):
             raise ValueError("command fields must not override the normalized command")
         command.update(fields)
+        # A retry of an already committed command is a no-op even if later
+        # commands have advanced the record revision. Validate its complete
+        # normalized content before returning so ID reuse still conflicts.
+        if command["command_id"] in record.value.get("commands", {}):
+            lifecycle.apply(record.value, command)
+            return _view(record)
+        if record.revision != expected_revision:
+            raise Conflict("substitution request changed; reload before writing")
         data = lifecycle.apply(record.value, command)
         if data == record.value:
             return _view(record)
@@ -125,23 +136,17 @@ class Coordinator:
                 candidate_sku, available_units, price_cents, evidence, at,
                 expected_revision, grants=()) -> Observation:
         """Record a proposed substitute; never writes a balance or receipt price."""
+        contract.require(grants, _CAPABILITIES["propose"])
+        integer(expected_revision, "expected revision", floor=1)
         candidate_sku = contract.identifier(candidate_sku, "candidate SKU")
         available_units = integer(available_units, "available units")
         price_cents = integer(price_cents, "price cents")
-        if not isinstance(evidence, dict):
-            raise ValueError("evidence must be an allergen-evidence mapping")
+        candidate_evidence = safety._canonical_evidence(evidence, "candidate evidence")
         key = contract.request_key(store_id, order_id, line_id)
         record = self._record(key)
         requested = record.value["request"]["requested_units"]
         if available_units < requested:
             raise ValueError("available units are below the requested units")
-        candidate_evidence = contract.evidence(
-            contains=evidence.get("contains", ()),
-            may_contain=evidence.get("may_contain", ()),
-            # Fail closed: a missing ``complete`` flag is malformed, never
-            # silently upgraded to complete declared evidence.
-            complete=evidence.get("complete"),
-        )
         candidate = {
             "sku": candidate_sku,
             "units": requested,
@@ -153,10 +158,10 @@ class Coordinator:
             candidate_evidence=candidate_evidence,
             avoidance_codes=record.value["request"]["avoidance_codes"],
         )
-        return self.command("propose", store_id=store_id, order_id=order_id,
-                            line_id=line_id, command_id=command_id, actor=actor,
-                            at=at, expected_revision=expected_revision,
-                            candidate=candidate, safety=verdict, grants=grants)
+        return self._apply_command("propose", key=key, record=record,
+                                   command_id=command_id, actor=actor, at=at,
+                                   expected_revision=expected_revision,
+                                   fields={"candidate": candidate, "safety": verdict})
 
     def approve(self, *, store_id, order_id, line_id, command_id, actor, at,
                 expected_revision, grants=()) -> Observation:

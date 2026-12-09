@@ -147,6 +147,9 @@ def require(grants, capability: str) -> None:
 
 
 def identifier(value, label: str) -> str:
+    # Validate the underlying text, not overridable methods on a str subclass.
+    if isinstance(value, str):
+        value = str.__str__(value)
     value = nonempty(value, label)
     if "/" in value or any(not char.isprintable() for char in value):
         raise ValueError(f"{label} must be printable and must not contain a slash")
@@ -165,7 +168,7 @@ def currency_code(value) -> str:
     """Require a three-letter uppercase code; the host verifies its currency."""
     if not isinstance(value, str) or re.fullmatch(r"[A-Z]{3}", value) is None:
         raise ValueError("currency must be a three-letter uppercase code")
-    return value
+    return str.__str__(value)
 
 
 def sale_key(store_id, sale_id) -> str:

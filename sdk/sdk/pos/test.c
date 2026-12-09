@@ -68,5 +68,8 @@ int main(void) {
     assert(km_pos_scan(&c, "A", INT64_MAX) == KM_POS_OK);
     assert(km_pos_scan(&c, "A", INT64_MAX) == KM_POS_OK);
     assert(km_pos_totals(&c, &q) == KM_POS_LIMIT);
+    assert(km_pos_init(&c, "reinit") == KM_POS_OK);
+    assert(km_pos_init(&c, c.sale) == KM_POS_OK);
+    assert(!strcmp(c.sale, "reinit"));
     return 0;
 }

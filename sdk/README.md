@@ -42,7 +42,7 @@ by default.
 | [Point-of-Sale / RFID / bags / auto-printing](sdk/pos/) | C11 `kwik_pos.h` | Cart and tag deduplication, scan alerts, integer totals/discounts, simulated tender, estimated bag count and eco surcharge, store-selected receipt header, printer and dispenser callbacks |
 | [Inventory and Stocking](sdk/inventory/) | C++17 `inventory.hpp` | Goods for resale (GFR) and not for resale (GNFR); event ledger, departmental shelf rules, planogram/refill tasks, Smart Categorization and pack-rounded Smart Re-Order |
 | [Supply and store operations](sdk/supply/) | Python `sdk.supply` | Receiving and Supplier Claims, Shrink Reconciliation, Inter-Store Transfers, Recall and Lot Traceability, Fresh Markdown and Donation, cold-chain screening, Substitutions and Allergen Rules, Fresh Production and Yield, Pickup Fulfillment, Returnables and Deposits |
-| [Cloud Storage Adapter API](sdk/storage/) | Python `kwikmart_storage` | SQLite and in-memory adapters, SQL rows / NoSQL documents / key-value records, revision checks, and serialized LAN/SaaS fixtures |
+| [Cloud Storage Adapter API](sdk/storage/) | Python `kwikmart_storage` | SQLite and in-memory adapters, SQL rows / NoSQL documents / key-value records, revision checks, a local transactional outbox, and serialized LAN/SaaS fixtures |
 | [Modular Security](sdk/security/) | Python `kwikmart_security.py` | Separate CCTV adapter API, offline SQLite tape spool, and detector-to-human-review handoff |
 | [HR / Workforce and Social Media](sdk/extensions/) | Python `sdk.extensions` | Shifts, parental leave, compensation proposals/approvals, confidential HR intake, social draft approval and queueing |
 | [Decision Support](sdk/decision/) | Python and optional C++20 | Expert rules, offline toy RNN, OpenAI-compatible response fixtures, OpenAIpp seam, and Jev mock routing |
@@ -54,6 +54,7 @@ by default.
 | [Inter-Store Shipments](sdk/shipments/) | Python `sdk.shipments` | Advisory transfer suggestions, reservation → dispatch → partial receipt evidence, in-transit mass-balance reconciliation, and separate loss, damage and cancellation records |
 | [Pickup Substitutions](sdk/substitutions/) | Python `sdk.substitutions` | Customer opt-in/out and fail-closed allergen comparison, advisory substitute ranking, propose → approve → pick → charge evidence, and separate reject/unavailable outcomes |
 | [Returns and Deposits](sdk/returns/) | Python `sdk.returns` | Receipt-linked entitlement at historical amounts, inspection and approval evidence, and refund-attempt reconciliation |
+| [Planogram Resets](sdk/planogram/) | Python `sdk.planogram` | Versioned fixture layouts, ordered reset tasks, effective-price labels, and completion evidence; no printing or stock posting |
 
 Each module has its own public entry point and README. Use the root
 `sdk-manifest.json` for machine discovery. The native interfaces use

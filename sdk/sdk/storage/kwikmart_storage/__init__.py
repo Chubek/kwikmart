@@ -71,6 +71,35 @@ def _identifier(value: str, *, empty: bool = False) -> str:
     return value
 
 
+def _integer_text(value: int) -> str:
+    """Encode any JSON integer without Python's configurable digit limit."""
+    if value == 0:
+        return "0"
+    sign = "-" if value < 0 else ""
+    value = abs(value)
+    base = 10 ** 500
+    chunks = []
+    while value:
+        value, remainder = divmod(value, base)
+        chunks.append(remainder)
+    return sign + str(chunks[-1]) + "".join(f"{chunk:0500d}" for chunk in reversed(chunks[:-1]))
+
+
+def _parse_integer(text: str) -> int:
+    """Parse a JSON integer in bounded pieces, bypassing Python's digit limit."""
+    negative = text.startswith("-")
+    digits = text[1:] if negative else text
+    value = 0
+    for offset in range(0, len(digits), 500):
+        chunk = digits[offset:offset + 500]
+        value = value * (10 ** len(chunk)) + int(chunk)
+    return -value if negative else value
+
+
+def _loads(payload: str) -> Any:
+    return json.loads(payload, parse_int=_parse_integer)
+
+
 def _payload(value: Any) -> str:
     # Validate exactly the JSON data model. Tuples, non-string keys and
     # non-finite floats are not silently changed at the API boundary.
@@ -95,7 +124,27 @@ def _payload(value: Any) -> str:
         active.remove(id(node))
 
     check(value, 0)
-    encoded = json.dumps(value, allow_nan=False, sort_keys=True, separators=(",", ":"))
+
+    def encode(node: Any) -> str:
+        if node is None:
+            return "null"
+        if node is True:
+            return "true"
+        if node is False:
+            return "false"
+        if type(node) is int:
+            return _integer_text(node)
+        if type(node) is float:
+            return json.dumps(node, allow_nan=False, separators=(",", ":"))
+        if type(node) is str:
+            return json.dumps(node, ensure_ascii=True, separators=(",", ":"))
+        if type(node) is list:
+            return "[" + ",".join(encode(child) for child in node) + "]"
+        return "{" + ",".join(
+            encode(key) + ":" + encode(node[key]) for key in sorted(node)
+        ) + "}"
+
+    encoded = encode(value)
     if len(encoded) > _MAX_JSON:
         raise ValueError("JSON payload exceeds 1 MiB")
     return encoded
@@ -152,7 +201,7 @@ class Store:
     def get(self, key: str) -> Record | None:
         key = _identifier(key)
         row = self._adapter.read(self._space, key)
-        return None if row is None else Record(key, row[0], json.loads(row[1]))
+        return None if row is None else Record(key, row[0], _loads(row[1]))
 
     def put(self, key: str, value: Any, *, expected: int | None = None) -> Record:
         key = _identifier(key)
@@ -160,7 +209,7 @@ class Store:
             raise ValueError("SQL rows and documents must be JSON objects")
         payload = _payload(value)
         revision = self._adapter.write(self._space, key, payload, self._expected(expected))
-        return Record(key, revision, json.loads(payload))
+        return Record(key, revision, _loads(payload))
 
     def delete(self, key: str, *, expected: int | None = None) -> bool:
         return self._adapter.remove(self._space, _identifier(key), self._expected(expected))
@@ -170,7 +219,7 @@ class Store:
             raise ValueError("limit must be an integer from 1 through 1000")
         rows = self._adapter.scan(self._space, _identifier(after, empty=True),
                                   _identifier(prefix, empty=True), limit + 1)
-        visible = tuple(Record(k, rev, json.loads(payload))
+        visible = tuple(Record(k, rev, _loads(payload))
                         for k, rev, payload in rows[:limit])
         return Page(visible, visible[-1].key if len(rows) > limit else None)
 
@@ -375,7 +424,7 @@ class RemoteAdapter(Adapter):
         if not isinstance(payload, str):
             raise StorageError("storage protocol response has an invalid payload")
         try:
-            decoded = json.loads(payload)
+            decoded = _loads(payload)
             if model != Model.KV and type(decoded) is not dict:
                 raise ValueError("expected an object payload")
             canonical = _payload(decoded)

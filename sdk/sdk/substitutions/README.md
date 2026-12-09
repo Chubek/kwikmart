@@ -108,9 +108,15 @@ view = coordinator.get(store_id="store-a", order_id="order-1001",
 
 `open` is idempotent by record: reusing the same key for identical seed data
 returns the stored record, while the same key bound to different evidence
-raises `Conflict`. `Coordinator.command` is the single durable write path:
-every command carries `command_id`, `kind`, ISO UTC `at` and `actor`, plus its
-kind-specific fields, and is stored in `commands` after the transition.
+raises `Conflict`. Every command carries `command_id`, `kind`, ISO UTC `at`
+and `actor`, plus its kind-specific fields, and is stored in `commands`
+after the transition. A new `Coordinator.command("propose", ...)` must supply
+`candidate` and `safety`. Like the convenience `propose`, it records only the
+verdict computed from the stored ordered evidence, stored avoidance codes,
+and the candidate evidence. Both evidence records must explicitly declare
+`contains`, `may_contain` (empty lists are valid), and `complete`. A supplied
+verdict that does not match the computed verdict is rejected.
+
 Replaying an identical command ID returns the stored record with no new
 history entry; reusing that ID for different content raises `Conflict`. Each
 command is a compare-and-set on `expected_revision`, so a stale caller must

@@ -7,7 +7,7 @@ in-process transport fixture for remote-provider development. It does not
 ship live AWS, Azure, or LAN network implementations.
 
 ```sh
-cd sdk/storage
+cd sdk/sdk/storage
 make check
 PYTHONPATH=. python3 -B examples/local_and_fixture.py
 ```
@@ -65,6 +65,13 @@ with registry.open("sqlite", Placement.LOCAL, Model.SQL, "inventory",
   avoid closing one logical store while another still uses that adapter.
 - Local SQLite is intended for a local disk, not a shared database file over
   a LAN mount. The enclosing application owns backups and disk permissions.
+
+## Optional transactional journal
+
+Use [`kwikmart_storage.journal`](README.journal.md) when a tenant-scoped
+conditional put must atomically record an outbox event and replay evidence.
+The SQLite provider uses a dedicated local database. This capability is not
+part of the portable `Adapter` or the simulated remote protocol.
 
 ## Extend to LAN or hosted services
 

@@ -70,9 +70,10 @@
         "document",
         "key-value",
         "lan-saas-fixture",
+        "transactional-outbox-local-reference",
         "aws-azure-extension-notes"
       ],
-      "check": "make -C sdk/storage check"
+      "check": "make -C sdk/sdk/storage check"
     },
     {
       "id": "security",
@@ -214,6 +215,19 @@
         "refund-attempt-reconciliation"
       ],
       "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/returns/tests"
+    },
+    {
+      "id": "planogram",
+      "directory": "sdk/planogram",
+      "language": "Python 3.10+",
+      "state": "reference",
+      "capabilities": [
+        "fixture-layout-versioning",
+        "ordered-shelf-reset-tasks",
+        "effective-price-labels",
+        "reset-completion-evidence"
+      ],
+      "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/planogram/tests"
     }
   ]
 }

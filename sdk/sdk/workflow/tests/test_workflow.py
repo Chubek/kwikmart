@@ -137,6 +137,9 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(failed.steps["draft"]["error"], "action_failed")
         self.assertNotIn("private", str(failed))
         self.assertEqual(runner.run(workflow, **START), failed)
+        with self.assertRaises(ValueError):
+            runner.run(workflow, **START, retry_failed="false")
+        self.assertEqual(len(calls), 1)
         self.assertEqual(runner.run(workflow, **START, retry_failed=True).status, "complete")
         self.assertEqual([call.attempt for call in calls], [1, 2])
         self.assertEqual(calls[0].operation_key, calls[1].operation_key)

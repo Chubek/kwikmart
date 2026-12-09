@@ -229,8 +229,7 @@ class Coordinator:
         """
         _require(grants, "fresh.disposition")
         key = _lot_key(store_id, sku, lot)
-        record = self._load(key, expected_revision)
-        data = record.value
+        integer(expected_revision, "expected revision", floor=1)
         operation_id = identifier(operation_id, "operation ID")
         handover_ref = identifier(handover_ref, "handover reference")
         reason(reason_text, "reason")
@@ -239,6 +238,10 @@ class Coordinator:
             raise ValueError("kind must be donate or dispose")
         movement = {"kind": kind, "quantity": quantity, "reason": reason_text,
                     "handover_ref": handover_ref}
+        record = self._lots.get(key)
+        if record is None:
+            raise ValueError("lot is not registered")
+        data = record.value
         existing = data["operations"].get(operation_id)
         if existing is not None:
             stored = next(row for row in data["movements"]
@@ -246,6 +249,8 @@ class Coordinator:
             if any(stored[field] != value for field, value in movement.items()):
                 raise Conflict("operation ID is already bound to a different movement")
             return _view(record)
+        if record.revision != expected_revision:
+            raise Conflict("lot revision changed; reload before writing")
         now = utc(as_of, "as_of")
         opening = data["opening"]
         suggestion = data["suggestion"]

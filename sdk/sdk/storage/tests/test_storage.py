@@ -63,6 +63,13 @@ class Conformance:
         with self.assertRaises(ValueError):
             store.put("bad", {}, expected=True)
 
+    def test_large_json_integers_round_trip(self):
+        store = Store(self.adapter, Model.KV, "large_integer")
+        value = 10 ** 5000
+        saved = store.put("value", value)
+        self.assertEqual(saved.value, value)
+        self.assertEqual(store.get("value").value, value)
+
     def test_sql_and_document_queries(self):
         docs = Store(self.adapter, Model.DOCUMENT, "orders")
         sql = Store(self.adapter, Model.SQL, "orders")

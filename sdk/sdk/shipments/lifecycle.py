@@ -169,6 +169,13 @@ def _resolutions(command, allowed) -> dict[str, dict[str, int]]:
     return out
 
 
+def _check_event_order(at, earlier, label) -> None:
+    when = datetime.fromisoformat(_utc_iso(at, "at"))
+    previous = datetime.fromisoformat(_utc_iso(earlier, label))
+    if when < previous:
+        raise _Rejected(f"timestamp {when.isoformat()} is earlier than {label} {previous.isoformat()}")
+
+
 def _check_sell_by(data, at) -> None:
     limit = data["manifest"].get("sell_by")
     if limit is None:
@@ -230,6 +237,7 @@ def _dispatch(out, cmd) -> None:
         raise _Rejected("dispatch requires a reserved shipment")
     if out["held"]:
         raise _Rejected("cannot dispatch a held shipment")
+    _check_event_order(cmd["at"], out["manifest"]["created_at"], "created_at")
     _check_sell_by(out, cmd["at"])
     out["status"] = "in_transit"
     out["dispatch"] = {"command_id": cmd["command_id"], "at": cmd["at"],
@@ -241,6 +249,7 @@ def _receive(out, cmd, evidence) -> None:
         raise _Rejected("receive requires an in-transit or receiving shipment")
     if out["held"]:
         raise _Rejected("cannot receive a held shipment")
+    _check_event_order(cmd["at"], out["dispatch"]["at"], "dispatch")
     _check_sell_by(out, cmd["at"])
     out["receipts"].append(evidence)
     # Every line resolved by exactly one of accepted, damaged or lost.

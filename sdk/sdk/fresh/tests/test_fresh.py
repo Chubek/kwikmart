@@ -193,15 +193,16 @@ class CoordinatorTest(unittest.TestCase):
         self.assertEqual((row["kind"], row["quantity"], row["reason"], row["handover_ref"]),
                          ("donate", 4, "surplus", "charity-1"))
 
-        replay = self.disposition(expected_revision=3)
+        replay = self.disposition(expected_revision=2)
         self.assertEqual(replay.revision, first.revision)
+        self.assertEqual(replay.data["remaining"], 6)
         self.assertEqual(len(replay.data["movements"]), 1)
         with self.assertRaises(Conflict):
-            self.disposition(expected_revision=3, quantity=5)
+            self.disposition(expected_revision=2, quantity=5)
         with self.assertRaises(ValueError):
             self.disposition(expected_revision=3, operation_id="op-2", quantity=7)
         with self.assertRaises(Conflict):
-            self.disposition(expected_revision=1)
+            self.disposition(expected_revision=1, operation_id="op-2", quantity=1)
 
     def test_partial_lots_and_final_status(self):
         self.open_lot()

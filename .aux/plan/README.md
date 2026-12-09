@@ -62,6 +62,33 @@ or reconciliation of external effects after restoring an older snapshot.
 Authentication, live pilot gates, and the remaining expansion workflows are
 still open.
 
+## Expansion evidence (observed 2026-12-09, rev `c9c95d4`)
+
+New observations from this wake. The historical baseline and the receiving and
+store pilot evidence above are unchanged and are not relabeled as fresh. No
+build or test command was rerun on this wake, so no new test results are claimed.
+
+- Requirements/scope: `KWIKMART.md` was revised at `8a66af9` (now 607 lines).
+  The Tilly/Cephyr/Marble references and the WASM offline widget were removed
+  from the workbook ("Decision support" only); `app/pilot/` is the named
+  workflow home and the build runs offline. The plan documents were already
+  reconciled with this decommissioning at `8a66af9`; no WASM/Tilly rows remain.
+- Implementation evidence: dedicated Python reference SDKs are now present and
+  discoverable through `sdk-manifest.json` — `workflow`, `coldchain`, `fresh`,
+  `shipments`, `shrink`, `substitutions`, `returns`, and `planogram` — each a
+  reference module with its own unittest `check` command. These are reference
+  implementations, not live providers, devices, deployment, or reconciled
+  external effects; they do not by themselves satisfy the live pilot gates.
+- In-progress (observed only, uncommitted): edits to the `returns` and
+  `substitutions` modules and tests, manifest/CMake/README wiring, and an
+  untracked `sdk/sdk/planogram/` directory. Not built, verified, or accepted by
+  this planning loop.
+
+The pilot, live-authentication gates, and the "Expand one workflow at a time"
+roadmap in `implementation.md` remain the governing scope. `assessment.md`,
+`implementation.md`, and `acceptance.md` were left intact to preserve the
+upstream revisions; this section records the new evidence separately.
+
 ## Plan maintenance
 
 On a planning wake, reread `KWIKMART.md`, inspect relevant repository changes,

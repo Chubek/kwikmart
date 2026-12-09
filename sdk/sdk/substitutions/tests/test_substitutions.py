@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from sdk.substitutions import CapabilityError, Conflict, Coordinator
 from sdk.storage.kwikmart_storage import MemoryAdapter, SQLiteAdapter
@@ -68,6 +69,23 @@ def propose(api, revision, *, command_id="cmd-propose", actor="picker-1",
     )
     values.update(overrides)
     return api.propose(**values)
+
+
+def generic_propose(api, revision, **overrides):
+    fields = dict(
+        store_id=STORE_ID, order_id=ORDER_ID, line_id=LINE_ID,
+        command_id="cmd-propose", actor="picker-1", at=at(60),
+        expected_revision=revision, grants=PROPOSE,
+        candidate={"sku": CANDIDATE_SKU, "units": REQUESTED_UNITS,
+                   "price_cents": PRICE_CENTS, "evidence": {
+                       "contains": ["soy"], "may_contain": [], "complete": True,
+                   }},
+        safety={"proposable": True, "reasons": [], "differences": {
+            "added": ["soy"], "removed": ["milk"], "changed": [], "unknown": False,
+        }},
+    )
+    fields.update(overrides)
+    return api.command("propose", **fields)
 
 
 def approve(api, revision, *, command_id="cmd-approve", actor="manager-1",
@@ -234,6 +252,91 @@ class SubstitutionNegativeTest(unittest.TestCase):
     def setUp(self):
         self.api = Coordinator(MemoryAdapter())
         self.created = open_request(self.api)
+
+    def test_denied_proposals_do_not_read_storage(self):
+        for entry in (propose, generic_propose):
+            with self.subTest(entry=entry.__name__):
+                with patch.object(self.api._substitutions, "get",
+                                  wraps=self.api._substitutions.get) as read:
+                    with self.assertRaises(CapabilityError):
+                        entry(self.api, self.created.revision, grants=READ)
+                    read.assert_not_called()
+
+    def test_identical_command_replay_after_later_transition_is_noop(self):
+        proposed = propose(self.api, self.created.revision)
+        later = approve(self.api, proposed.revision)
+
+        replayed = propose(self.api, proposed.revision)
+
+        self.assertEqual(replayed, later)
+        self.assertEqual(replayed.revision, later.revision)
+        self.assertEqual(len(replayed.data["history"]), 2)
+        with self.assertRaises(Conflict):
+            propose(self.api, later.revision, actor="picker-2")
+        self.assertEqual(view(self.api), later)
+
+    def test_generic_propose_rejects_forged_verdict_with_bad_candidate_evidence(self):
+        candidate = {"sku": CANDIDATE_SKU, "units": REQUESTED_UNITS,
+                     "price_cents": PRICE_CENTS}
+        cases = {
+            "absent": {},
+            "missing_complete": {"evidence": {"contains": [], "may_contain": []}},
+            "missing_declarations": {"evidence": {"complete": True}},
+            "incomplete": {"evidence": {
+                "contains": ["soy"], "may_contain": [], "complete": False,
+            }},
+            "contains_avoided": {"evidence": {
+                "contains": ["PEANUT"], "may_contain": [], "complete": True,
+            }},
+            "may_contain_avoided": {"evidence": {
+                "contains": ["soy"], "may_contain": ["Peanut"], "complete": True,
+            }},
+            "overlapping_declarations": {"evidence": {
+                "contains": ["soy"], "may_contain": ["SOY"], "complete": True,
+            }},
+            "malformed_declaration": {"evidence": {
+                "contains": "peanut", "may_contain": [], "complete": True,
+            }},
+        }
+        for case, fields in cases.items():
+            with self.subTest(case=case):
+                api = Coordinator(MemoryAdapter())
+                created = open_request(api)
+                with self.assertRaises(ValueError):
+                    generic_propose(api, created.revision,
+                                    candidate={**candidate, **fields})
+                self.assertEqual(view(api), created)
+
+    def test_generic_propose_rejects_incomplete_ordered_evidence(self):
+        api = Coordinator(MemoryAdapter())
+        created = open_request(api, ordered_evidence={
+            "contains": ["milk"], "may_contain": [], "complete": False,
+        })
+        with self.assertRaises(ValueError):
+            generic_propose(api, created.revision)
+        self.assertEqual(view(api), created)
+
+    def test_generic_propose_rejects_forged_differences(self):
+        with self.assertRaises(ValueError):
+            generic_propose(self.api, self.created.revision, safety={
+                "proposable": True, "reasons": [], "differences": {
+                    "added": [], "removed": [], "changed": [], "unknown": False,
+                },
+            })
+        self.assertEqual(view(self.api), self.created)
+
+    def test_generic_propose_and_convenience_replay_share_one_command(self):
+        proposed = generic_propose(self.api, self.created.revision)
+        self.assertEqual(proposed.status, "proposed")
+        self.assertEqual(proposed.data["safety"]["differences"]["added"], ["soy"])
+        self.assertEqual(proposed.data["commands"]["cmd-propose"]["safety"],
+                         proposed.data["safety"])
+        later = approve(self.api, proposed.revision)
+        self.assertEqual(generic_propose(self.api, later.revision), later)
+        self.assertEqual(propose(self.api, later.revision, grants=iter(PROPOSE)), later)
+        with self.assertRaises(Conflict):
+            generic_propose(self.api, later.revision, actor="picker-2")
+        self.assertEqual(view(self.api), later)
 
     def test_denied_capabilities_and_stale_revision(self):
         with self.assertRaises(CapabilityError):

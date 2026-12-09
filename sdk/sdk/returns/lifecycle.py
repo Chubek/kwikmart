@@ -54,29 +54,36 @@ def _validated(command, *, normalized: bool) -> dict:
     if not required <= command.keys() <= allowed:
         raise ValueError(f"{kind} command has missing or unknown fields")
 
-    contract.identifier(command["command_id"], "command ID")
-    contract.identifier(command["return_id"], "return ID")
-    contract.identifier(command["actor"], "actor")
-    result = dict(command, at=_command_time(command["at"], normalized=normalized))
+    result = {
+        "command_id": contract.identifier(command["command_id"], "command ID"),
+        "kind": str.__str__(kind),
+        "return_id": contract.identifier(command["return_id"], "return ID"),
+        "actor": contract.identifier(command["actor"], "actor"),
+        "at": _command_time(command["at"], normalized=normalized),
+    }
     if kind == "request":
-        contract.identifier(command["line_id"], "line ID")
-        integer(command["requested_units"], "requested_units", floor=1)
+        result["line_id"] = contract.identifier(command["line_id"], "line ID")
+        result["requested_units"] = integer(
+            command["requested_units"], "requested_units", floor=1,
+        )
     elif kind == "inspect":
         accepted = integer(command["accepted_units"], "accepted_units")
         restock = integer(command["restock_units"], "restock_units")
         if restock > accepted:
             raise ValueError("restock_units exceeds accepted_units")
+        result.update(accepted_units=accepted, restock_units=restock)
     elif kind == "resolve":
-        contract.identifier(command["attempt_id"], "attempt ID")
+        result["attempt_id"] = contract.identifier(command["attempt_id"], "attempt ID")
         outcome = command["outcome"]
         if not isinstance(outcome, str) or outcome not in contract.OUTCOMES:
             raise ValueError("unknown refund outcome")
+        result["outcome"] = str.__str__(outcome)
         reference = command.get("provider_reference")
         if reference is not None or outcome != "unknown":
-            contract.identifier(reference, "provider reference")
+            reference = contract.identifier(reference, "provider reference")
         result["provider_reference"] = reference
     elif kind == "cancel":
-        nonempty(command["reason"], "cancellation reason")
+        result["reason"] = str.__str__(nonempty(command["reason"], "cancellation reason"))
     return result
 
 

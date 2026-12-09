@@ -55,6 +55,7 @@ if(BUILD_TESTING)
   kwik_python_suite(shipments .. shipments/tests)
   kwik_python_suite(substitutions .. substitutions/tests)
   kwik_python_suite(returns .. returns/tests)
+  kwik_python_suite(planogram .. planogram/tests)
 
   add_executable(kwikmart-receiving-to-checkout examples/receiving_to_checkout.cpp)
   target_link_libraries(kwikmart-receiving-to-checkout PRIVATE KwikMart::inventory KwikMart::pos)

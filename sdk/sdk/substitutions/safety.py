@@ -9,6 +9,8 @@ substitution.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from . import contract
 
 __all__ = ["compare"]
@@ -21,14 +23,13 @@ def _canonical_evidence(value, label: str) -> dict:
     """Canonicalize one allergen-evidence mapping through the contract."""
     if not isinstance(value, dict):
         raise ValueError(f"{label} must be an allergen-evidence mapping")
+    if not {"contains", "may_contain", "complete"} <= value.keys():
+        raise ValueError(f"{label} must declare contains, may_contain and complete")
+    contains, may_contain = value["contains"], value["may_contain"]
+    if any(isinstance(codes, (str, bytes, Mapping)) for codes in (contains, may_contain)):
+        raise ValueError(f"{label} allergen declarations must be collections of codes")
     try:
-        # ``complete`` is read without a default: a missing key is malformed
-        # and fails closed rather than being treated as complete evidence.
-        return contract.evidence(
-            contains=value.get("contains", ()),
-            may_contain=value.get("may_contain", ()),
-            complete=value.get("complete"),
-        )
+        return contract.evidence(contains, may_contain, value["complete"])
     except TypeError as exc:
         raise ValueError(f"{label} has malformed allergen evidence") from exc
 
