@@ -49,6 +49,7 @@ by default.
 | [Recovery Console / Maintenance](sdk/maintenance/) | Python `kwikmaint_sdk.py` | Typed SSH diagnostics and repair-plan client, a local protocol fixture, and technician terminal/desktop integration guidance |
 | [Workflow automation](sdk/workflow/) | Python `sdk.workflow` | Event-triggered graphs, registered actions, conditional routing, approvals and SQLite checkpoints |
 | [Cold-Chain](sdk/coldchain/) | Python `sdk.coldchain` | Cooler and freezer telemetry windows, sustained excursions and signal gaps, lot hold requests, and persisted incident review |
+| [Fresh Disposition](sdk/fresh/) | Python `sdk.fresh` | Markdown suggestions and approved price snapshots, donation/disposal movement requests, regulatory holds, and production-yield evidence |
 
 Each module has its own public entry point and README. Use the root
 `sdk-manifest.json` for machine discovery. The native interfaces use

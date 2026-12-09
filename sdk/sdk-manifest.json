@@ -149,6 +149,19 @@
         "incident-review"
       ],
       "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/coldchain/tests"
+    },
+    {
+      "id": "fresh",
+      "directory": "sdk/fresh",
+      "language": "Python 3.10+",
+      "state": "reference",
+      "capabilities": [
+        "markdown-suggestions",
+        "price-approval-snapshots",
+        "donation-disposal-movements",
+        "production-yield"
+      ],
+      "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/fresh/tests"
     }
   ]
 }
