@@ -123,6 +123,19 @@
         "technician-console-design"
       ],
       "check": "make -C sdk/maintenance check"
+    },
+    {
+      "id": "workflow",
+      "directory": "sdk/workflow",
+      "language": "Python 3.10+",
+      "state": "reference",
+      "capabilities": [
+        "event-triggered-workflows",
+        "conditional-routing",
+        "human-approval",
+        "checkpointed-actions"
+      ],
+      "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/workflow/tests"
     }
   ]
 }

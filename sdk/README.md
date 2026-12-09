@@ -47,6 +47,7 @@ by default.
 | [HR / Workforce and Social Media](sdk/extensions/) | Python `sdk.extensions` | Shifts, parental leave, compensation proposals/approvals, confidential HR intake, social draft approval and queueing |
 | [Decision Support](sdk/decision/) | Python and optional C++20 | Expert rules, offline toy RNN, OpenAI-compatible response fixtures, OpenAIpp seam, and Jev mock routing |
 | [Recovery Console / Maintenance](sdk/maintenance/) | Python `kwikmaint_sdk.py` | Typed SSH diagnostics and repair-plan client, a local protocol fixture, and technician terminal/desktop integration guidance |
+| [Workflow automation](sdk/workflow/) | Python `sdk.workflow` | Event-triggered graphs, registered actions, conditional routing, approvals and SQLite checkpoints |
 
 Each module has its own public entry point and README. Use the root
 `sdk-manifest.json` for machine discovery. The native interfaces use

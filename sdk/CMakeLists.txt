@@ -48,6 +48,7 @@ if(BUILD_TESTING)
   kwik_python_suite(security security security)
   kwik_python_suite(storage storage storage/tests)
   kwik_python_suite(supply . supply/tests)
+  kwik_python_suite(workflow .. workflow/tests)
 
   add_executable(kwikmart-receiving-to-checkout examples/receiving_to_checkout.cpp)
   target_link_libraries(kwikmart-receiving-to-checkout PRIVATE KwikMart::inventory KwikMart::pos)
