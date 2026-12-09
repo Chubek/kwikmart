@@ -41,13 +41,14 @@ by default.
 | [Platform and native plugins](sdk/core/) | C11 `kwikmart_plugin.h` | Versioned read/plan adapter ABI and authorization checks for trusted in-process plugins |
 | [Point-of-Sale / RFID / bags / auto-printing](sdk/pos/) | C11 `kwik_pos.h` | Cart and tag deduplication, scan alerts, integer totals/discounts, simulated tender, estimated bag count and eco surcharge, store-selected receipt header, printer and dispenser callbacks |
 | [Inventory and Stocking](sdk/inventory/) | C++17 `inventory.hpp` | Goods for resale (GFR) and not for resale (GNFR); event ledger, departmental shelf rules, planogram/refill tasks, Smart Categorization and pack-rounded Smart Re-Order |
-| [Supply and store operations](sdk/supply/) | Python `sdk.supply` | Receiving and Supplier Claims, Shrink Reconciliation, Inter-Store Transfers, Recall and Lot Traceability, Fresh Markdown and Donation, Cold-Chain, Substitutions and Allergen Rules, Fresh Production and Yield, Pickup Fulfillment, Returnables and Deposits |
+| [Supply and store operations](sdk/supply/) | Python `sdk.supply` | Receiving and Supplier Claims, Shrink Reconciliation, Inter-Store Transfers, Recall and Lot Traceability, Fresh Markdown and Donation, cold-chain screening, Substitutions and Allergen Rules, Fresh Production and Yield, Pickup Fulfillment, Returnables and Deposits |
 | [Cloud Storage Adapter API](sdk/storage/) | Python `kwikmart_storage` | SQLite and in-memory adapters, SQL rows / NoSQL documents / key-value records, revision checks, and serialized LAN/SaaS fixtures |
 | [Modular Security](sdk/security/) | Python `kwikmart_security.py` | Separate CCTV adapter API, offline SQLite tape spool, and detector-to-human-review handoff |
 | [HR / Workforce and Social Media](sdk/extensions/) | Python `sdk.extensions` | Shifts, parental leave, compensation proposals/approvals, confidential HR intake, social draft approval and queueing |
 | [Decision Support](sdk/decision/) | Python and optional C++20 | Expert rules, offline toy RNN, OpenAI-compatible response fixtures, OpenAIpp seam, and Jev mock routing |
 | [Recovery Console / Maintenance](sdk/maintenance/) | Python `kwikmaint_sdk.py` | Typed SSH diagnostics and repair-plan client, a local protocol fixture, and technician terminal/desktop integration guidance |
 | [Workflow automation](sdk/workflow/) | Python `sdk.workflow` | Event-triggered graphs, registered actions, conditional routing, approvals and SQLite checkpoints |
+| [Cold-Chain](sdk/coldchain/) | Python `sdk.coldchain` | Cooler and freezer telemetry windows, sustained excursions and signal gaps, lot hold requests, and persisted incident review |
 
 Each module has its own public entry point and README. Use the root
 `sdk-manifest.json` for machine discovery. The native interfaces use

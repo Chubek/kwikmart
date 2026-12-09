@@ -1,0 +1,2 @@
+# The SDK and its tests use only the Python 3.10+ standard library.
+# There are no third-party runtime or test dependencies to install.

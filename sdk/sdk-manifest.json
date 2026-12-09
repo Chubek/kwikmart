@@ -136,6 +136,19 @@
         "checkpointed-actions"
       ],
       "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/workflow/tests"
+    },
+    {
+      "id": "coldchain",
+      "directory": "sdk/coldchain",
+      "language": "Python 3.10+",
+      "state": "reference",
+      "capabilities": [
+        "telemetry-screening",
+        "excursion-detection",
+        "provisional-hold-requests",
+        "incident-review"
+      ],
+      "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/coldchain/tests"
     }
   ]
 }
