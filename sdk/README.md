@@ -53,6 +53,7 @@ by default.
 | [Shrink](sdk/shrink/) | Python `sdk.shrink` | Count evidence, timed variance reconciliation, adjustment review, and ledger posting receipts |
 | [Inter-Store Shipments](sdk/shipments/) | Python `sdk.shipments` | Advisory transfer suggestions, reservation → dispatch → partial receipt evidence, in-transit mass-balance reconciliation, and separate loss, damage and cancellation records |
 | [Pickup Substitutions](sdk/substitutions/) | Python `sdk.substitutions` | Customer opt-in/out and fail-closed allergen comparison, advisory substitute ranking, propose → approve → pick → charge evidence, and separate reject/unavailable outcomes |
+| [Returns and Deposits](sdk/returns/) | Python `sdk.returns` | Receipt-linked entitlement at historical amounts, inspection and approval evidence, and refund-attempt reconciliation |
 
 Each module has its own public entry point and README. Use the root
 `sdk-manifest.json` for machine discovery. The native interfaces use
@@ -81,6 +82,11 @@ in-process C/C++ calls, not pointer serialization across processes.
   comparison fails closed on missing, stale or conflicting declared evidence
   and is never labeled allergen-safe. A proposal is advisory until the host
   approves, picks and charges it.
+- **Returns and deposits:** the SDK reserves receipt-linked refund entitlement
+  and records inspection, approval, and provider outcome evidence. An unknown
+  outcome holds entitlement pending reconciliation by the original attempt ID.
+  The host verifies the sale and provider evidence; the SDK never issues a
+  refund or posts stock.
 - **People, publishing, and suggestions:** leave, compensation, and HR
   reports are reference workflows, not a payroll or employment policy
   engine. Social publishing is not wired to a service. Rules, the

@@ -201,6 +201,19 @@
         "substitution-approval"
       ],
       "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/substitutions/tests"
+    },
+    {
+      "id": "returns",
+      "directory": "sdk/returns",
+      "language": "Python 3.10+",
+      "state": "reference",
+      "capabilities": [
+        "receipt-linked-returns",
+        "historical-deposit-refund-entitlement",
+        "inspection-and-approval-evidence",
+        "refund-attempt-reconciliation"
+      ],
+      "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/returns/tests"
     }
   ]
 }
