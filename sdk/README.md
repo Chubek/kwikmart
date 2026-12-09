@@ -50,6 +50,7 @@ by default.
 | [Workflow automation](sdk/workflow/) | Python `sdk.workflow` | Event-triggered graphs, registered actions, conditional routing, approvals and SQLite checkpoints |
 | [Cold-Chain](sdk/coldchain/) | Python `sdk.coldchain` | Cooler and freezer telemetry windows, sustained excursions and signal gaps, lot hold requests, and persisted incident review |
 | [Fresh Disposition](sdk/fresh/) | Python `sdk.fresh` | Markdown suggestions and approved price snapshots, donation/disposal movement requests, regulatory holds, and production-yield evidence |
+| [Inter-Store Shipments](sdk/shipments/) | Python `sdk.shipments` | Advisory transfer suggestions, reservation → dispatch → partial receipt evidence, in-transit mass-balance reconciliation, and separate loss, damage and cancellation records |
 
 Each module has its own public entry point and README. Use the root
 `sdk-manifest.json` for machine discovery. The native interfaces use
@@ -68,6 +69,10 @@ in-process C/C++ calls, not pointer serialization across processes.
   cues, not identifications or decisions about a person. The SSH fixture
   supports diagnostics and plans only. A deployment needs a separate
   authorized service, network and host identity controls, and audit logs.
+- **Inter-store shipments:** the shipment SDK records evidence and idempotent
+  commands; it never debits the source, credits the destination, applies a
+  hold, or calls a carrier. A destination reads only its own shipment record,
+  not the source store's ledger. Suggestions are advisory.
 - **People, publishing, and suggestions:** leave, compensation, and HR
   reports are reference workflows, not a payroll or employment policy
   engine. Social publishing is not wired to a service. Rules, the

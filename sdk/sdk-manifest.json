@@ -162,6 +162,20 @@
         "production-yield"
       ],
       "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/fresh/tests"
+    },
+    {
+      "id": "shipments",
+      "directory": "sdk/shipments",
+      "language": "Python 3.10+",
+      "state": "reference",
+      "capabilities": [
+        "transfer-suggestions",
+        "reservation-dispatch-receipt",
+        "in-transit-reconciliation",
+        "loss-damage-cancellation",
+        "lot-lineage-and-holds"
+      ],
+      "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/shipments/tests"
     }
   ]
 }
