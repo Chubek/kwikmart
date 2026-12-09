@@ -1,0 +1,429 @@
+From 23a610a018a6d7562fef555f1d1e3b2322ea44ea Mon Sep 17 00:00:00 2001
+From: Jeeves <noreply@openai.com>
+Date: Wed, 9 Dec 2026 05:13:17 +0200
+Subject: [PATCH] Add Tilly kernels for KwikMart receiving, inventory and
+ checkout
+
+Expose checked scalar C11 operations through the repository kernel manifest. Keep ledger, hardware and payment side effects in the SDK.
+---
+ kernels/.tilly                        |  9 ++++
+ kernels/README.md                     | 67 ++++++++++++++++++++++++
+ kernels/detail/checked.h              | 27 ++++++++++
+ kernels/examples/CheckoutAndStock.tly | 30 +++++++++++
+ kernels/kwik-inventory.h              | 49 ++++++++++++++++++
+ kernels/kwik-pos.h                    | 28 ++++++++++
+ kernels/kwik-receiving.h              | 40 +++++++++++++++
+ kernels/tests/check.c                 | 73 +++++++++++++++++++++++++++
+ kernels/tests/check.sh                | 23 +++++++++
+ 9 files changed, 346 insertions(+)
+ create mode 100644 kernels/README.md
+ create mode 100644 kernels/detail/checked.h
+ create mode 100644 kernels/examples/CheckoutAndStock.tly
+ create mode 100644 kernels/kwik-inventory.h
+ create mode 100644 kernels/kwik-pos.h
+ create mode 100644 kernels/kwik-receiving.h
+ create mode 100644 kernels/tests/check.c
+ create mode 100644 kernels/tests/check.sh
+
+diff --git a/kernels/.tilly b/kernels/.tilly
+index e69de29..b488b68 100644
+--- a/kernels/.tilly
++++ b/kernels/.tilly
+@@ -0,0 +1,9 @@
++-- CCAMR manifest for the KwikMart header-only kernel imports.
++return {
++  version = 1,
++  namespace = "kwikmart",
++  prefix = "kwik-",
++  suffix = ".h",
++  export_prefix = "kmk_",
++  inline = "wrap",
++}
+diff --git a/kernels/README.md b/kernels/README.md
+new file mode 100644
+index 0000000..351314a
+--- /dev/null
++++ b/kernels/README.md
+@@ -0,0 +1,67 @@
++# KwikMart kernels for Tilly
++
++These C11 headers expose pure calculations to Tilly through `G:ImportKernel`.
++No SDK libraries, generated code, or companion objects are needed in this
++directory. `.tilly` maps `kernels.kwikmart.NAME` to `kwik-NAME.h` and only
++exports `kmk_` functions. Each header also works as a standalone C include.
++
++## Run the example
++
++Use a Linux x86-64 build of libstone's Tilly with runtime kernel support,
++a Cephyr executable from the same checkout, and a host C compiler. From the
++KwikMart repo root, set paths to your existing tools:
++
++```sh
++export TILLY_KERNEL_PATH="$PWD/kernels"
++export TILLY_ALLOW_NATIVE_KERNELS=1
++export TILLY_CEPHYR=/path/to/cephyr
++/path/to/tilly run kernels/examples/CheckoutAndStock.tly
++```
++
++Append any other **trusted** roots with `:` separators. Tilly compiles and
++loads native code into its own process, not a sandbox. Enable that flag only
++for trusted programs, tool binaries, and kernel roots.
++
++```text
++G:ImportKernel(KStock){kernels.kwikmart.inventory};
++KStock:kmk_refill_units{0, 60, 65, 72};  -- 60
++```
++
++## Kernel API
++
++All values cross the bridge as signed 64-bit integers. Quantities are whole
++units or whole cases as named, and money is in integer cents in one currency.
++Results are nonnegative on success (including zero). Check for **-1**
++(invalid input) and **-2** (a quantity, intermediate sum, or result overflows
++the signed 64-bit range) before using a result. In C these codes are
++`KMK_INVALID` and `KMK_OVERFLOW`.
++
++| Import suffix | Function | Result |
++| --- | --- | --- |
++| `receiving` | `kmk_accepted_units(accepted, units_per_case)` | Saleable/accepted units only; case size must be positive. |
++| `receiving` | `kmk_short_cases(expected, accepted, rejected)` | Cases not delivered at all. |
++| `receiving` | `kmk_overage_cases(expected, accepted, rejected)` | Cases delivered beyond the order, including rejected extras. |
++| `receiving` | `kmk_claim_cents(expected, accepted, case_cost_cents)` | Estimate for missing and rejected **ordered** cases. Equivalent to `max(expected - accepted, 0) * case_cost_cents`; extra rejected cases do not raise a claim. |
++| `inventory` | `kmk_reorder_units(shelf, backroom, open_orders, daily, lead_days, review_days, safety, pack_size)` | Units to order in whole packs, not the number of cases. Position is shelf + backroom + open orders. Trigger is daily × lead days + safety. Target adds daily × review days to the trigger. Order only if position is at or below trigger and below target. |
++| `inventory` | `kmk_refill_units(shelf, backroom, target, capacity)` | Units to move from backroom, capped by the shelf deficit; target must not exceed positive capacity. |
++| `inventory` | `kmk_refill_shortfall(shelf, backroom, target, capacity)` | Unfilled units after that proposed move. |
++| `pos` | `kmk_line_cents(unit_cents, quantity)` | Line subtotal; quantity must be positive. |
++| `pos` | `kmk_due_cents(merchandise_cents, discount_cents, bag_fee_cents)` | Merchandise less discount plus total bag fee. Discounts cannot exceed merchandise. No tax calculation. |
++| `pos` | `kmk_bag_count(packed_units, units_per_bag)` | Round-up capacity estimate. Not a fit guarantee or a check against the dispenser limit. |
++
++These functions take an already selected SKU/cart/shelf snapshot. The SDK
++and application still own GFR/GNFR rules, eligibility and tax policy, RFID
++deduplication, ledgers, live stock revalidation, payments, claim approval,
++hardware commands, and idempotent writes. A successful recommendation does
++not reserve, order, sell, dispense, or post anything.
++
++## Tests
++
++```sh
++sh kernels/tests/check.sh                          # strict C11 and edge cases
++sh kernels/tests/check.sh /path/to/tilly /path/to/cephyr  # also check and run .tly
++```
++
++The example checks all three imports, including the eight-argument reorder
++call and signed invalid-input/overflow results. The C tests also exercise
++rounding, empty counts, and `INT64_MAX` boundaries.
+diff --git a/kernels/detail/checked.h b/kernels/detail/checked.h
+new file mode 100644
+index 0000000..79403a3
+--- /dev/null
++++ b/kernels/detail/checked.h
+@@ -0,0 +1,27 @@
++#ifndef KWIKMART_KERNELS_DETAIL_CHECKED_H
++#define KWIKMART_KERNELS_DETAIL_CHECKED_H
++
++#include <stdint.h>
++
++#define KMK_INVALID (-1)
++#define KMK_OVERFLOW (-2)
++
++/* Internal helpers: operands are nonnegative, and divisors are positive. */
++static inline int64_t kwik_detail_add(int64_t a, int64_t b)
++{
++    if (a > INT64_MAX - b) return KMK_OVERFLOW;
++    return a + b;
++}
++
++static inline int64_t kwik_detail_mul(int64_t a, int64_t b)
++{
++    if (b != 0 && a > INT64_MAX / b) return KMK_OVERFLOW;
++    return a * b;
++}
++
++static inline int64_t kwik_detail_ceil_div(int64_t n, int64_t d)
++{
++    return n / d + (n % d != 0);
++}
++
++#endif
+diff --git a/kernels/examples/CheckoutAndStock.tly b/kernels/examples/CheckoutAndStock.tly
+new file mode 100644
+index 0000000..a1679ca
+--- /dev/null
++++ b/kernels/examples/CheckoutAndStock.tly
+@@ -0,0 +1,30 @@
++G:Declare(Program, type: CLI, specs: YAML)
++{
++  $schema: "CLISpecs.schema.json@v1"
++  name: "KwikMart kernel smoke test"
++};
++
++G:ImportKernel(KReceive){kernels.kwikmart.receiving};
++G:ImportKernel(KStock){kernels.kwikmart.inventory};
++G:ImportKernel(KPOS){kernels.kwikmart.pos};
++
++-- Expected 12 cases; 10 accepted at 6 units each, plus one rejected.
++KReceive:kmk_accepted_units{10, 6};
++KReceive:kmk_short_cases{12, 10, 1};
++KReceive:kmk_overage_cases{12, 10, 1};
++KReceive:kmk_claim_cents{12, 10, 500};
++
++-- Only 60 units are available in the backroom for a shelf target of 65.
++KStock:kmk_refill_units{0, 60, 65, 72};
++KStock:kmk_refill_shortfall{0, 60, 65, 72};
++
++-- Position 8; trigger 10; target 20; order 12 (two 6-unit cases).
++KStock:kmk_reorder_units{5, 1, 2, 5, 2, 2, 0, 6};
++
++KPOS:kmk_line_cents{129, 2};
++KPOS:kmk_bag_count{9, 4};
++KPOS:kmk_due_cents{258, 8, 15};
++
++-- Errors are signed results, not successful values.
++KPOS:kmk_bag_count{9, 0};
++KPOS:kmk_line_cents{4611686018427387904, 2};
+diff --git a/kernels/kwik-inventory.h b/kernels/kwik-inventory.h
+new file mode 100644
+index 0000000..3f2adfc
+--- /dev/null
++++ b/kernels/kwik-inventory.h
+@@ -0,0 +1,49 @@
++#ifndef KWIKMART_KERNELS_INVENTORY_H
++#define KWIKMART_KERNELS_INVENTORY_H
++
++#include "detail/checked.h"
++
++/* Calculate a whole-case order using the same trigger as the inventory SDK. */
++static inline int64_t kmk_reorder_units(int64_t shelf, int64_t backroom,
++                                         int64_t open_orders, int64_t daily,
++                                         int64_t lead_days, int64_t review_days,
++                                         int64_t safety, int64_t pack_size)
++{
++    if (shelf < 0 || backroom < 0 || open_orders < 0 || daily < 0 ||
++        lead_days < 0 || review_days < 0 || safety < 0 || pack_size <= 0)
++        return KMK_INVALID;
++
++    int64_t on_hand = kwik_detail_add(shelf, backroom);
++    int64_t lead = kwik_detail_mul(daily, lead_days);
++    int64_t review = kwik_detail_mul(daily, review_days);
++    if (on_hand < 0 || lead < 0 || review < 0) return KMK_OVERFLOW;
++
++    int64_t position = kwik_detail_add(on_hand, open_orders);
++    int64_t trigger = kwik_detail_add(lead, safety);
++    if (position < 0 || trigger < 0) return KMK_OVERFLOW;
++    int64_t target = kwik_detail_add(trigger, review);
++    if (target < 0) return KMK_OVERFLOW;
++    if (position > trigger || position >= target) return 0;
++    return kwik_detail_mul(kwik_detail_ceil_div(target - position, pack_size),
++                           pack_size);
++}
++
++static inline int64_t kmk_refill_units(int64_t shelf, int64_t backroom,
++                                        int64_t target, int64_t capacity)
++{
++    if (shelf < 0 || backroom < 0 || target < 0 || capacity <= 0 ||
++        target > capacity) return KMK_INVALID;
++    if (shelf >= target) return 0;
++    int64_t deficit = target - shelf;
++    return backroom < deficit ? backroom : deficit;
++}
++
++static inline int64_t kmk_refill_shortfall(int64_t shelf, int64_t backroom,
++                                            int64_t target, int64_t capacity)
++{
++    int64_t moved = kmk_refill_units(shelf, backroom, target, capacity);
++    if (moved < 0) return moved;
++    return shelf >= target ? 0 : target - shelf - moved;
++}
++
++#endif
+diff --git a/kernels/kwik-pos.h b/kernels/kwik-pos.h
+new file mode 100644
+index 0000000..9f8e079
+--- /dev/null
++++ b/kernels/kwik-pos.h
+@@ -0,0 +1,28 @@
++#ifndef KWIKMART_KERNELS_POS_H
++#define KWIKMART_KERNELS_POS_H
++
++#include "detail/checked.h"
++
++static inline int64_t kmk_line_cents(int64_t unit_cents, int64_t quantity)
++{
++    if (unit_cents < 0 || quantity <= 0) return KMK_INVALID;
++    return kwik_detail_mul(unit_cents, quantity);
++}
++
++/* Single currency; no tax calculation or authorization. */
++static inline int64_t kmk_due_cents(int64_t merchandise_cents,
++                                     int64_t discount_cents, int64_t bag_fee_cents)
++{
++    if (merchandise_cents < 0 || discount_cents < 0 || bag_fee_cents < 0 ||
++        discount_cents > merchandise_cents) return KMK_INVALID;
++    return kwik_detail_add(merchandise_cents - discount_cents, bag_fee_cents);
++}
++
++/* Capacity estimate only; the checkout applies dispenser/checkout limits. */
++static inline int64_t kmk_bag_count(int64_t packed_units, int64_t units_per_bag)
++{
++    if (packed_units < 0 || units_per_bag <= 0) return KMK_INVALID;
++    return kwik_detail_ceil_div(packed_units, units_per_bag);
++}
++
++#endif
+diff --git a/kernels/kwik-receiving.h b/kernels/kwik-receiving.h
+new file mode 100644
+index 0000000..3316c63
+--- /dev/null
++++ b/kernels/kwik-receiving.h
+@@ -0,0 +1,40 @@
++#ifndef KWIKMART_KERNELS_RECEIVING_H
++#define KWIKMART_KERNELS_RECEIVING_H
++
++#include "detail/checked.h"
++
++static inline int64_t kmk_accepted_units(int64_t accepted, int64_t units_per_case)
++{
++    if (accepted < 0 || units_per_case <= 0) return KMK_INVALID;
++    return kwik_detail_mul(accepted, units_per_case);
++}
++
++/* Rejected cases count as delivered but not accepted into stock. */
++static inline int64_t kmk_short_cases(int64_t expected, int64_t accepted,
++                                      int64_t rejected)
++{
++    if (expected < 0 || accepted < 0 || rejected < 0) return KMK_INVALID;
++    int64_t delivered = kwik_detail_add(accepted, rejected);
++    if (delivered < 0) return delivered;
++    return expected > delivered ? expected - delivered : 0;
++}
++
++static inline int64_t kmk_overage_cases(int64_t expected, int64_t accepted,
++                                         int64_t rejected)
++{
++    if (expected < 0 || accepted < 0 || rejected < 0) return KMK_INVALID;
++    int64_t delivered = kwik_detail_add(accepted, rejected);
++    if (delivered < 0) return delivered;
++    return delivered > expected ? delivered - expected : 0;
++}
++
++/* Short and rejected ordered cases are claimable, not rejected extras. */
++static inline int64_t kmk_claim_cents(int64_t expected, int64_t accepted,
++                                      int64_t case_cost_cents)
++{
++    if (expected < 0 || accepted < 0 || case_cost_cents < 0) return KMK_INVALID;
++    if (accepted >= expected) return 0;
++    return kwik_detail_mul(expected - accepted, case_cost_cents);
++}
++
++#endif
+diff --git a/kernels/tests/check.c b/kernels/tests/check.c
+new file mode 100644
+index 0000000..4d58a36
+--- /dev/null
++++ b/kernels/tests/check.c
+@@ -0,0 +1,73 @@
++#include "kwik-inventory.h"
++#include "kwik-pos.h"
++#include "kwik-receiving.h"
++
++#include <stdio.h>
++#include <stdlib.h>
++
++#define CHECK(expr) do { \
++    if (!(expr)) { fprintf(stderr, "line %d: %s\n", __LINE__, #expr); return EXIT_FAILURE; } \
++} while (0)
++
++int main(void)
++{
++    CHECK(kmk_accepted_units(10, 6) == 60);
++    CHECK(kmk_accepted_units(0, 6) == 0);
++    CHECK(kmk_accepted_units(3, 0) == KMK_INVALID);
++    CHECK(kmk_accepted_units(INT64_MAX, 1) == INT64_MAX);
++    CHECK(kmk_accepted_units(INT64_MAX, 2) == KMK_OVERFLOW);
++    CHECK(kmk_short_cases(12, 10, 1) == 1);
++    CHECK(kmk_short_cases(12, 11, 1) == 0);
++    CHECK(kmk_short_cases(12, 13, 1) == 0);
++    CHECK(kmk_short_cases(12, 10, -1) == KMK_INVALID);
++    CHECK(kmk_short_cases(12, INT64_MAX, 1) == KMK_OVERFLOW);
++    CHECK(kmk_overage_cases(12, 10, 1) == 0);
++    CHECK(kmk_overage_cases(12, 10, 4) == 2);
++    CHECK(kmk_overage_cases(-1, 1, 0) == KMK_INVALID);
++    CHECK(kmk_overage_cases(12, INT64_MAX, 1) == KMK_OVERFLOW);
++    CHECK(kmk_claim_cents(12, 10, 500) == 1000);
++    CHECK(kmk_claim_cents(12, 13, 500) == 0);
++    CHECK(kmk_claim_cents(12, 10, -1) == KMK_INVALID);
++    CHECK(kmk_claim_cents(12, 10, INT64_MAX) == KMK_OVERFLOW);
++
++    CHECK(kmk_refill_units(0, 60, 65, 72) == 60);
++    CHECK(kmk_refill_units(1, 12, 10, 12) == 9);
++    CHECK(kmk_refill_units(11, 12, 10, 12) == 0);
++    CHECK(kmk_refill_units(0, 6, 8, 7) == KMK_INVALID);
++    CHECK(kmk_refill_units(-1, 6, 8, 9) == KMK_INVALID);
++    CHECK(kmk_refill_shortfall(0, 60, 65, 72) == 5);
++    CHECK(kmk_refill_shortfall(70, 60, 65, 72) == 0);
++    CHECK(kmk_refill_shortfall(1, 12, 10, 12) == 0);
++    CHECK(kmk_refill_shortfall(0, 6, 8, 0) == KMK_INVALID);
++
++    CHECK(kmk_reorder_units(5, 1, 2, 5, 2, 2, 0, 6) == 12);
++    CHECK(kmk_reorder_units(5, 3, 2, 5, 2, 2, 0, 6) == 12);
++    CHECK(kmk_reorder_units(5, 4, 2, 5, 2, 2, 0, 6) == 0);
++    CHECK(kmk_reorder_units(0, 0, 0, 0, 0, 0, 0, 1) == 0);
++    CHECK(kmk_reorder_units(0, 0, 0, 0, 0, 0, 0, 0) == KMK_INVALID);
++    CHECK(kmk_reorder_units(0, 0, 0, 5, -1, 2, 0, 6) == KMK_INVALID);
++    CHECK(kmk_reorder_units(0, 0, 0, INT64_MAX, 2, 0, 0, 6) == KMK_OVERFLOW);
++    CHECK(kmk_reorder_units(INT64_MAX, 1, 0, 0, 0, 0, 0, 1) == KMK_OVERFLOW);
++    CHECK(kmk_reorder_units(0, INT64_MAX, 1, 0, 0, 0, 0, 1) == KMK_OVERFLOW);
++    CHECK(kmk_reorder_units(0, 0, 0, INT64_MAX, 1, 1, 0, 6) == KMK_OVERFLOW);
++    CHECK(kmk_reorder_units(0, 0, 0, INT64_MAX, 0, 1, 0, 2) == KMK_OVERFLOW);
++
++    CHECK(kmk_line_cents(129, 2) == 258);
++    CHECK(kmk_line_cents(0, 1) == 0);
++    CHECK(kmk_line_cents(129, 0) == KMK_INVALID);
++    CHECK(kmk_line_cents(-129, 2) == KMK_INVALID);
++    CHECK(kmk_line_cents(INT64_MAX, 2) == KMK_OVERFLOW);
++    CHECK(kmk_due_cents(258, 8, 15) == 265);
++    CHECK(kmk_due_cents(258, 258, 0) == 0);
++    CHECK(kmk_due_cents(258, 259, 0) == KMK_INVALID);
++    CHECK(kmk_due_cents(INT64_MAX, 0, 1) == KMK_OVERFLOW);
++    CHECK(kmk_bag_count(0, 4) == 0);
++    CHECK(kmk_bag_count(8, 4) == 2);
++    CHECK(kmk_bag_count(9, 4) == 3);
++    CHECK(kmk_bag_count(INT64_MAX, INT64_MAX) == 1);
++    CHECK(kmk_bag_count(INT64_MAX, 1) == INT64_MAX);
++    CHECK(kmk_bag_count(9, 0) == KMK_INVALID);
++    CHECK(kmk_bag_count(-1, 1) == KMK_INVALID);
++    puts("KwikMart C kernels: OK");
++    return EXIT_SUCCESS;
++}
+diff --git a/kernels/tests/check.sh b/kernels/tests/check.sh
+new file mode 100644
+index 0000000..e4ddc2b
+--- /dev/null
++++ b/kernels/tests/check.sh
+@@ -0,0 +1,23 @@
++#!/bin/sh
++set -eu
++here=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
++tmp=$(mktemp -d)
++trap 'rm -rf "$tmp"' EXIT
++trap 'exit 1' HUP INT TERM
++
++"${CC:-cc}" -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
++    -I"$here" "$here/tests/check.c" -o "$tmp/check"
++"$tmp/check"
++case $# in
++    0) exit 0 ;;
++    2) tilly=$1; cephyr=$2 ;;
++    *) echo "usage: $0 [TILLY CEPHYR]" >&2; exit 2 ;;
++esac
++export TILLY_KERNEL_PATH="$here" TILLY_ALLOW_NATIVE_KERNELS=1
++export TILLY_CEPHYR="$cephyr" TILLY_KERNEL_CC="${CC:-cc}"
++example="$here/examples/CheckoutAndStock.tly"
++"$tilly" check "$example"
++"$tilly" run "$example" > "$tmp/actual"
++printf '%s\n' 60 1 0 1000 60 5 12 258 3 265 -1 -2 > "$tmp/expected"
++diff -u "$tmp/expected" "$tmp/actual"
++echo "KwikMart Tilly kernels: OK"
+-- 
+2.56.1
+
