@@ -4,10 +4,13 @@ import json
 import re
 import subprocess
 from collections import Counter
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import uuid4
 
 from .database import write
+from .hardware_execution import AdapterResult, AdapterStatus, AttemptKey, Observation, State
 from .orders import count, identifier
 from .stock import _read, _snapshot
 
@@ -41,7 +44,7 @@ def _view(db, key):
         "SELECT cents, status, updated_at FROM tenders WHERE store = ? AND sale_id = ?", key
     ).fetchone()
     jobs = db.execute(
-        """SELECT kind, unit, status FROM fulfillment_jobs
+        """SELECT kind, unit, status, job_id FROM fulfillment_jobs
            WHERE store = ? AND sale_id = ? ORDER BY kind, unit""", key,
     )
     allocations = db.execute(
@@ -54,7 +57,8 @@ def _view(db, key):
     ).fetchone()
     events = db.execute(
         """SELECT action, actor, detail, recorded_at FROM checkout_events
-           WHERE store = ? AND sale_id = ? ORDER BY seq""", key,
+           WHERE store = ? AND sale_id = ? AND action NOT IN ('hardware-claim', 'hardware-observation')
+           ORDER BY seq""", key,
     )
     return {
         "store": key[0], "sale_id": key[1], "status": sale["status"],
@@ -311,8 +315,9 @@ def _apply_tender(db, key, actor, *, query):
                 jobs += [(kind, unit) for unit in range(1, bags + 1)
                          for kind in ("bag-print", "bag-dispense")]
                 db.executemany(
-                    "INSERT INTO fulfillment_jobs VALUES (?, ?, ?, ?, 'pending')",
-                    [(*key, *job) for job in jobs],
+                    """INSERT INTO fulfillment_jobs (store, sale_id, kind, unit, status, job_id)
+                       VALUES (?, ?, ?, ?, 'pending', ?)""",
+                    [(*key, *job, f"job-{uuid4().hex}") for job in jobs],
                 )
                 _set_sale(db, key, "committed")
                 _record(db, key, "commit-sale", actor)
@@ -326,11 +331,13 @@ def fulfill_sale(db, *, store, sale_id, actor, job, unit, simulate):
         raise ValueError("invalid device simulation")
     with write(db):
         row = db.execute(
-            """SELECT status FROM fulfillment_jobs
+            """SELECT status, lane_id FROM fulfillment_jobs
                WHERE store = ? AND sale_id = ? AND kind = ? AND unit = ?""", key,
         ).fetchone()
         if row is None:
             raise ValueError("unknown fulfillment job")
+        if row["lane_id"] is not None:
+            raise ValueError("hardware-bound job cannot use simulated fulfillment")
         status = row["status"]
         if status == "pending" and simulate in ("done", "lost"):
             # Keep the job uncertain across the effect/acknowledgement boundary.
@@ -357,6 +364,204 @@ def fulfill_sale(db, *, store, sale_id, actor, job, unit, simulate):
                WHERE store = ? AND sale_id = ? AND kind = ? AND unit = ?""", key,
         ).fetchone()[0]
         return {"job": job, "unit": unit, "status": current}
+
+
+@dataclass(frozen=True)
+class DeviceIntent:
+    store_id: str
+    lane_id: str
+    device_id: str
+    job_id: str
+    kind: str
+    payload: bytes | int
+
+
+@dataclass(frozen=True)
+class DeviceJob:
+    intent: DeviceIntent
+    sale_id: str
+    unit: int
+    status: str
+    attempt: AttemptKey | None
+    observation: Observation | None
+    claimed_by: str | None
+    claimed_at: str | None
+    evidence_source: str | None
+    recorded_at: str | None
+
+
+def _device_scope(store_id, lane_id, device_id, job_id):
+    scope = tuple(identifier(value, label) for value, label in zip(
+        (store_id, lane_id, device_id, job_id), ("store", "lane", "device", "job"),
+    ))
+    if any(len(value) > 63 for value in scope):
+        raise ValueError("hardware scope identifiers may not exceed 63 ASCII characters")
+    return scope
+
+
+def _intent_scope(intent):
+    if type(intent) is not DeviceIntent:
+        raise TypeError("expected a DeviceIntent")
+    scope = _device_scope(intent.store_id, intent.lane_id, intent.device_id, intent.job_id)
+    payload = intent.payload
+    if intent.kind in ("receipt", "bag-print"):
+        if (type(payload) is not bytes or not 1 <= len(payload) <= 4096
+                or any(not (32 <= byte <= 126 or byte in (10, 13)) for byte in payload)):
+            raise ValueError("print intent requires 1–4096 plain ASCII bytes (CR/LF allowed)")
+    elif intent.kind == "bag-dispense":
+        if type(payload) is not int or payload != 1:
+            raise ValueError("each bag-dispense job authorizes exactly one bag")
+    else:
+        raise ValueError("unsupported fulfillment kind")
+    return scope
+
+
+def _device_row(db, scope, *, allow_unbound=False):
+    store, lane, device, job_id = scope
+    row = db.execute(
+        """SELECT j.*, a.attempt_id, a.actor, a.claimed_at, a.state, a.reason, a.final,
+                  a.adapter_status, a.confirmed, a.evidence_source, a.recorded_at
+           FROM fulfillment_jobs AS j LEFT JOIN hardware_attempts AS a USING (job_id)
+           WHERE j.store = ? AND j.job_id = ?""", (store, job_id),
+    ).fetchone()
+    if row is None or ((row["lane_id"], row["device_id"]) != (lane, device)
+                       and not (allow_unbound and row["lane_id"] is None)):
+        raise ValueError("unknown job or conflicting hardware scope")
+    return row
+
+
+def _device_view(row):
+    scope = (row["store"], row["lane_id"], row["device_id"], row["job_id"])
+    attempt = AttemptKey(*scope, row["attempt_id"]) if row["attempt_id"] else None
+    observation = None
+    if row["state"] is not None:
+        result = None if row["adapter_status"] is None else AdapterResult(
+            AdapterStatus(row["adapter_status"]), row["confirmed"],
+        )
+        observation = Observation(attempt, State(row["state"]), row["reason"], bool(row["final"]), result)
+    return DeviceJob(
+        DeviceIntent(*scope, row["kind"], row["device_payload"]), row["sale_id"], row["unit"],
+        row["status"], attempt, observation, row["actor"], row["claimed_at"],
+        row["evidence_source"], row["recorded_at"],
+    )
+
+
+def device_job(db, *, store_id, lane_id, device_id, job_id):
+    """Read one bound hardware job. The host must authorize the requested scope."""
+    scope = _device_scope(store_id, lane_id, device_id, job_id)
+    return _device_view(_device_row(db, scope))
+
+
+def bind_device_job(db, intent):
+    """Freeze a trusted host's routing decision and exact SDK payload on an existing job."""
+    scope = _intent_scope(intent)
+    with write(db):
+        row = _device_row(db, scope, allow_unbound=True)
+        if row["kind"] != intent.kind:
+            raise ValueError("conflicting hardware job kind")
+        if row["lane_id"] is not None:
+            _match_device_intent(row, intent)
+            return _device_view(row)
+        if row["status"] != "pending" or _sale(db, (row["store"], row["sale_id"]))["status"] != "committed":
+            raise ValueError("hardware binding requires a pending job on a committed sale")
+        db.execute(
+            """UPDATE fulfillment_jobs SET lane_id = ?, device_id = ?, device_payload = ?
+               WHERE job_id = ?""", (intent.lane_id, intent.device_id, intent.payload, intent.job_id),
+        )
+        return _device_view(_device_row(db, scope))
+
+
+def _match_device_intent(row, intent):
+    if (row["kind"], row["device_payload"]) != (intent.kind, intent.payload):
+        raise ValueError("conflicting hardware job kind or payload")
+
+
+def claim_device_job(db, intent, *, actor):
+    """Commit the exclusive claim before submit. None gives no dispatch permission."""
+    scope = _intent_scope(intent)
+    actor = identifier(actor, "actor")
+    with write(db):
+        row = _device_row(db, scope)
+        _match_device_intent(row, intent)
+        if row["attempt_id"] is not None or not db.execute(
+            "UPDATE fulfillment_jobs SET status = 'unknown' WHERE job_id = ? AND status = 'pending'",
+            (intent.job_id,),
+        ).rowcount:
+            return None
+        attempt = AttemptKey(*scope, f"attempt-{uuid4().hex}")
+        db.execute(
+            "INSERT INTO hardware_attempts (job_id, attempt_id, actor, claimed_at) VALUES (?, ?, ?, ?)",
+            (intent.job_id, attempt.attempt_id, actor, _now()),
+        )
+        _record(db, (row["store"], row["sale_id"]), "hardware-claim", actor,
+                lane_id=intent.lane_id, device_id=intent.device_id, job_id=intent.job_id,
+                attempt_id=attempt.attempt_id)
+        return attempt
+
+
+def _validate_observation(intent, observation):
+    result = observation.result
+    if result is None:
+        # Bounded host-generated reasons only. Do not retain free-text adapter errors.
+        expected = {
+            (State.NOT_DISPATCHED, True): ("deadline", "cancel-request", "shutdown", "admission-rejected"),
+            (State.UNCERTAIN, False): ("deadline", "cancel-request", "shutdown"),
+            (State.UNCERTAIN, True): ("adapter-raised", "invalid-result"),
+        }
+        if observation.reason not in expected.get((observation.state, observation.final), ()):
+            raise ValueError("invalid host observation")
+        return "host-admission" if observation.reason == "admission-rejected" else "executor"
+    if type(result) is not AdapterResult or not observation.final or observation.reason != "sdk-result":
+        raise ValueError("invalid SDK observation")
+    status = result.status
+    expected_state = {
+        AdapterStatus.INVALID: State.NOT_DISPATCHED,
+        AdapterStatus.UNSUPPORTED: State.NOT_DISPATCHED,
+        AdapterStatus.UNCERTAIN: State.UNCERTAIN,
+    }.get(status, State.RETURNED)
+    requested = intent.payload if intent.kind == "bag-dispense" else 0
+    if (observation.state is not expected_state or result.confirmed > requested
+            or (status is AdapterStatus.OK and result.confirmed != requested)
+            or (status is AdapterStatus.PARTIAL and not 0 < result.confirmed < requested)):
+        raise ValueError("SDK observation does not match the immutable intent")
+    return "executor"
+
+
+def record_device_observation(db, observation):
+    """Persist trusted evidence; acknowledge the executor only after this call commits."""
+    if (type(observation) is not Observation or type(observation.key) is not AttemptKey
+            or type(observation.state) is not State or type(observation.final) is not bool):
+        raise ValueError("expected a scoped hardware observation")
+    attempt = observation.key
+    scope = _device_scope(attempt.store_id, attempt.lane_id, attempt.device_id, attempt.job_id)
+    with write(db):
+        row = _device_row(db, scope)
+        view = _device_view(row)
+        if view.attempt is None or view.attempt != attempt:
+            raise ValueError("observation does not match the claimed attempt")
+        source = _validate_observation(view.intent, observation)
+        if view.observation:
+            if not observation.final or view.observation == observation:
+                return view
+            if view.observation.final:
+                raise ValueError("conflicting final hardware observation")
+        result = observation.result
+        db.execute(
+            """UPDATE hardware_attempts SET state = ?, reason = ?, final = ?, adapter_status = ?,
+                      confirmed = ?, evidence_source = ?, recorded_at = ? WHERE attempt_id = ?""",
+            (observation.state.value, observation.reason, observation.final,
+             int(result.status) if result else None, result.confirmed if result else None,
+             source, _now(), attempt.attempt_id),
+        )
+        if result and result.status is AdapterStatus.OK:
+            db.execute("UPDATE fulfillment_jobs SET status = 'done' WHERE job_id = ?", (attempt.job_id,))
+        _record(db, (row["store"], row["sale_id"]), "hardware-observation", view.claimed_by,
+                lane_id=attempt.lane_id, device_id=attempt.device_id, job_id=attempt.job_id,
+                attempt_id=attempt.attempt_id, source=source, state=observation.state.value,
+                reason=observation.reason, final=observation.final,
+                adapter_status=result.status.name if result else None,
+                confirmed=result.confirmed if result else None)
+        return _device_view(_device_row(db, scope))
 
 
 def _mark_job(db, key, status):

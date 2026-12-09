@@ -430,6 +430,7 @@ class ReceivingPilotTest(unittest.TestCase):
         before = self.records()
         with closing(sqlite3.connect(self.db)) as db:
             for table in (
+                "hardware_training_followups", "hardware_reviews", "hardware_attempts",
                 "simulated_device_effects", "fulfillment_jobs", "simulated_refunds",
                 "simulated_tenders", "tenders", "checkout_events",
                 "checkout_allocations", "sales", "reservations", "lot_holds", "refills",
@@ -442,7 +443,7 @@ class ReceivingPilotTest(unittest.TestCase):
         self.assertEqual(self.success(self.receive()), initial)
         self.assertEqual(self.records(), before)
         with closing(sqlite3.connect(self.db)) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 5)
 
     def test_inventory_proposals_use_stock_snapshot_without_posting(self):
         self.seed(units_per_case=1)
@@ -541,7 +542,7 @@ class ReceivingPilotTest(unittest.TestCase):
                 "SELECT kind, unit FROM simulated_device_effects"
             ).fetchall(), [("receipt", 1)])
         snapshot = self.db.with_name("snapshot.sqlite")
-        self.assert_fields(self.success(self.run_cli("backup", output=snapshot)), schema_version=3)
+        self.assert_fields(self.success(self.run_cli("backup", output=snapshot)), schema_version=5)
         self.failure(self.run_cli("backup", output=snapshot), "file exists")
         self.db = snapshot
         self.assertEqual(self.success(self.stock_command("show-stock")), stock)

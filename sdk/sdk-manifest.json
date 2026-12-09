@@ -41,6 +41,14 @@
       "check": "make -C sdk/pos check"
     },
     {
+      "id": "hardware",
+      "directory": "sdk/hardware",
+      "language": "C11",
+      "state": "reference",
+      "capabilities": ["rfid-observations", "receipt-printer-jobs", "bag-dispenser-jobs"],
+      "check": "make -C sdk/sdk/hardware check"
+    },
+    {
       "id": "supply",
       "directory": "sdk/supply",
       "language": "Python 3.10+",

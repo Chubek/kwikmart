@@ -89,6 +89,37 @@ roadmap in `implementation.md` remain the governing scope. `assessment.md`,
 `implementation.md`, and `acceptance.md` were left intact to preserve the
 upstream revisions; this section records the new evidence separately.
 
+### Update (observed 2026-12-10, rev `1a47d52`)
+
+Follow-up to the observations above; again no build or test command was rerun
+by this planning loop, so no new test results are claimed and the historical
+baseline is not relabeled as fresh. This supersedes the "in-progress" note
+above.
+
+- The previously uncommitted work is now committed at `1a47d52` (clean working
+  tree): the full `sdk/sdk/planogram/` reference SDK and its tests, plus
+  refinements and added test suites for `fresh`, `pos`, `returns`, `shipments`,
+  `substitutions`, `supply`, and `workflow`. Observed as files and commits, not
+  as passing results.
+- New durability evidence: `sdk/sdk/storage/` now includes an optional
+  "Transactional KV and outbox (v1)" reference contract
+  (`kwikmart_storage/journal.py`, `_journal_contract.py`, `_journal_sqlite.py`,
+  `README.journal.md`, `tests/test_journal.py`). It offers an atomic `put` of a
+  JSON record plus one outbox event in the same local transaction, with
+  idempotent operation IDs and revision/conflict checks, gated on the
+  `kwikmart.storage.transactional-outbox.v1` capability; the manifest records
+  it as `transactional-outbox-local-reference`. Its own README states it is not
+  part of the portable storage API and that `SQLiteJournalProvider` is a
+  server-local emulator, not a deployed LAN/cloud service or portable wire
+  protocol. It is a reference addressing part of the durability gap, not proof
+  of the plan's transaction-capable repository, atomic business boundary, or
+  crash-recovery/restore guarantees; those remain for a separate, evidence-led
+  review.
+
+`assessment.md`, `implementation.md`, and `acceptance.md` were again left
+intact to preserve upstream edits; this note records the new observation
+separately.
+
 ## Plan maintenance
 
 On a planning wake, reread `KWIKMART.md`, inspect relevant repository changes,

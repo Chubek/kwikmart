@@ -40,6 +40,7 @@ by default.
 |---|---|---|
 | [Platform and native plugins](sdk/core/) | C11 `kwikmart_plugin.h` | Versioned read/plan adapter ABI and authorization checks for trusted in-process plugins |
 | [Point-of-Sale / RFID / bags / auto-printing](sdk/pos/) | C11 `kwik_pos.h` | Cart and tag deduplication, scan alerts, integer totals/discounts, simulated tender, estimated bag count and eco surcharge, store-selected receipt header, printer and dispenser callbacks |
+| [Checkout hardware](sdk/hardware/) | C11 `kwik_hardware.h` | RFID observations and printer/dispenser adapter jobs; no device drivers or durable queue |
 | [Inventory and Stocking](sdk/inventory/) | C++17 `inventory.hpp` | Goods for resale (GFR) and not for resale (GNFR); event ledger, departmental shelf rules, planogram/refill tasks, Smart Categorization and pack-rounded Smart Re-Order |
 | [Supply and store operations](sdk/supply/) | Python `sdk.supply` | Receiving and Supplier Claims, Shrink Reconciliation, Inter-Store Transfers, Recall and Lot Traceability, Fresh Markdown and Donation, cold-chain screening, Substitutions and Allergen Rules, Fresh Production and Yield, Pickup Fulfillment, Returnables and Deposits |
 | [Cloud Storage Adapter API](sdk/storage/) | Python `kwikmart_storage` | SQLite and in-memory adapters, SQL rows / NoSQL documents / key-value records, revision checks, a local transactional outbox, and serialized LAN/SaaS fixtures |

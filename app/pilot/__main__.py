@@ -6,7 +6,8 @@ import sqlite3
 import sys
 from contextlib import closing
 
-from . import checkout, database, orders, receiving, stock
+from . import checkout, database, hardware_reconciliation, orders, receiving, stock
+from .hardware_execution import AttemptKey
 
 
 def _stock_commands(commands):
@@ -84,6 +85,41 @@ _CHECKOUT_COMMANDS = {
 }
 
 
+_HARDWARE_REVIEW_COMMANDS = {
+    "show-device-review": hardware_reconciliation.show_review,
+    "record-device-review": hardware_reconciliation.record_review,
+    "authorize-device-followup": hardware_reconciliation.authorize_followup,
+}
+_HARDWARE_SCOPE_OPTIONS = ("store", "lane", "device", "job-id", "attempt-id")
+
+
+def _hardware_review_commands(commands):
+    help_text = (
+        "show scoped training evidence and spool status",
+        "record evidence from a training exercise",
+        "record a training follow-up only; does not dispatch",
+    )
+    for (name, help_message) in zip(_HARDWARE_REVIEW_COMMANDS, help_text):
+        command = commands.add_parser(name, help=help_message)
+        for field in _HARDWARE_SCOPE_OPTIONS:
+            command.add_argument(f"--{field}", required=True)
+        command.add_argument("--simulate", action="store_true", required=True,
+                             help="use a training database and fixture evidence only")
+        if name != "show-device-review":
+            command.add_argument("--review-id", required=True)
+        if name == "record-device-review":
+            command.add_argument("--reviewer", required=True, help="self-reported training reviewer")
+            command.add_argument("--source", required=True,
+                                 choices=("training-inspection", "simulated-readback"))
+            command.add_argument("--evidence-ref", required=True, help="opaque fixture reference")
+            command.add_argument("--finding", required=True,
+                                 choices=("uncertain", "confirmed", "not-delivered"))
+        elif name == "authorize-device-followup":
+            command.add_argument("--authorization-id", required=True)
+            command.add_argument("--approver", required=True, help="self-reported training approver")
+            command.add_argument("--action", required=True, choices=("reprint", "bag-remainder"))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m app.pilot",
@@ -124,6 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     receive.add_argument("--reviewer", help="self-reported training reviewer")
     _stock_commands(commands)
     _checkout_commands(commands)
+    _hardware_review_commands(commands)
 
     args = parser.parse_args(argv)
     if args.command in ("receive", "propose-reorder", "propose-category") and not args.inventory_bridge:
@@ -135,6 +172,12 @@ def main(argv: list[str] | None = None) -> int:
         with closing(database.connect(args.db)) as conn:
             if args.command == "backup":
                 result = database.backup(conn, args.output)
+            elif args.command in _HARDWARE_REVIEW_COMMANDS:
+                options = vars(args).copy()
+                for field in ("db", "inventory_bridge", "pos_bridge", "command"):
+                    del options[field]
+                key = AttemptKey(*(options.pop(field.replace("-", "_")) for field in _HARDWARE_SCOPE_OPTIONS))
+                result = _HARDWARE_REVIEW_COMMANDS[args.command](conn, key=key, **options)
             elif getattr(args, "checkout_command", False):
                 options = vars(args).copy()
                 for field in ("db", "inventory_bridge", "pos_bridge", "command", "checkout_command"):

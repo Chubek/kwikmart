@@ -8,6 +8,14 @@
 !/.cursor/hooks/
 /.cursor/hooks/*
 !/.cursor/hooks/clang-format.py
+!/.cursor/agents/
+/.cursor/agents/*
+!/.cursor/agents/hardware-*.md
+!/.pi/
+/.pi/*
+!/.pi/agents/
+/.pi/agents/*
+!/.pi/agents/hardware-*.md
 # Prerequisites
 *.d
 
@@ -58,6 +66,7 @@ CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
 Makefile
+!/sdk/sdk/hardware/Makefile
 install_manifest.txt
 compile_commands.json
 

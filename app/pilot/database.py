@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 _APPLICATION_ID = 0x4B574B4D
-_SCHEMA_VERSION = 3
+_SCHEMA_VERSION = 5
 _SCHEMA = (
     """CREATE TABLE items (
         store TEXT NOT NULL, sku TEXT NOT NULL,
@@ -159,6 +159,60 @@ _CHECKOUT_SCHEMA = (
 )
 
 
+_HARDWARE_SPOOL_SCHEMA = (
+    "ALTER TABLE fulfillment_jobs ADD COLUMN job_id TEXT",
+    "UPDATE fulfillment_jobs SET job_id = 'job-' || lower(hex(randomblob(16)))",
+    "CREATE UNIQUE INDEX fulfillment_job_id ON fulfillment_jobs(job_id)",
+    "ALTER TABLE fulfillment_jobs ADD COLUMN lane_id TEXT",
+    "ALTER TABLE fulfillment_jobs ADD COLUMN device_id TEXT",
+    """ALTER TABLE fulfillment_jobs ADD COLUMN device_payload BLOB CHECK (
+        (lane_id IS NULL AND device_id IS NULL AND device_payload IS NULL) OR
+        (lane_id IS NOT NULL AND device_id IS NOT NULL AND (
+            (kind IN ('receipt', 'bag-print') AND typeof(device_payload) = 'blob'
+             AND length(device_payload) BETWEEN 1 AND 4096) OR
+            (kind = 'bag-dispense' AND typeof(device_payload) = 'integer' AND device_payload = 1)
+        )))""",
+    """CREATE TRIGGER require_fulfillment_id BEFORE INSERT ON fulfillment_jobs
+       WHEN NEW.job_id IS NULL
+       BEGIN SELECT RAISE(ABORT, 'fulfillment job ID required'); END""",
+    """CREATE TRIGGER immutable_fulfillment_intent BEFORE UPDATE ON fulfillment_jobs
+       WHEN NEW.job_id IS NOT OLD.job_id OR NEW.store IS NOT OLD.store
+         OR NEW.sale_id IS NOT OLD.sale_id OR NEW.kind IS NOT OLD.kind OR NEW.unit IS NOT OLD.unit
+         OR (OLD.lane_id IS NOT NULL AND (NEW.lane_id IS NOT OLD.lane_id
+           OR NEW.device_id IS NOT OLD.device_id OR NEW.device_payload IS NOT OLD.device_payload))
+       BEGIN SELECT RAISE(ABORT, 'fulfillment intent is immutable'); END""",
+    """CREATE TABLE hardware_attempts (
+        job_id TEXT PRIMARY KEY NOT NULL REFERENCES fulfillment_jobs(job_id),
+        attempt_id TEXT NOT NULL UNIQUE, actor TEXT NOT NULL, claimed_at TEXT NOT NULL,
+        state TEXT CHECK (state IN ('not-dispatched', 'uncertain', 'returned')),
+        reason TEXT, final INTEGER CHECK (final IN (0, 1)),
+        adapter_status INTEGER CHECK (adapter_status BETWEEN 0 AND 5),
+        confirmed INTEGER CHECK (confirmed BETWEEN 0 AND 1),
+        evidence_source TEXT, recorded_at TEXT
+    )""",
+)
+
+
+_HARDWARE_RECONCILIATION_SCHEMA = (
+    """CREATE TABLE hardware_reviews (
+        seq INTEGER PRIMARY KEY,
+        attempt_id TEXT NOT NULL REFERENCES hardware_attempts(attempt_id),
+        review_id TEXT NOT NULL, reviewer TEXT NOT NULL, source TEXT NOT NULL,
+        evidence_ref TEXT NOT NULL,
+        finding TEXT NOT NULL CHECK (finding IN ('uncertain', 'confirmed', 'not-delivered')),
+        recorded_at TEXT NOT NULL, UNIQUE (attempt_id, review_id)
+    )""",
+    """CREATE TABLE hardware_training_followups (
+        attempt_id TEXT PRIMARY KEY NOT NULL, review_id TEXT NOT NULL,
+        authorization_id TEXT NOT NULL, approver TEXT NOT NULL,
+        followup_id TEXT NOT NULL UNIQUE,
+        action TEXT NOT NULL CHECK (action IN ('reprint', 'bag-remainder')),
+        recorded_at TEXT NOT NULL,
+        FOREIGN KEY (attempt_id, review_id) REFERENCES hardware_reviews(attempt_id, review_id)
+    )""",
+)
+
+
 @contextmanager
 def write(connection):
     """Reserve the write lock before reading any state used for a mutation."""
@@ -195,14 +249,20 @@ def _initialize(connection):
                 connection.execute(statement)
             connection.execute(f"PRAGMA application_id = {_APPLICATION_ID}")
             old_version = 1
-        elif identity[0] == _APPLICATION_ID and identity[1] in (1, 2):
+        elif identity[0] == _APPLICATION_ID and identity[1] in (1, 2, 3, 4):
             old_version = identity[1]
         else:
             raise ValueError("unsupported receiving pilot database or schema version")
         if old_version == 1:
             for statement in _INVENTORY_SCHEMA:
                 connection.execute(statement)
-        for statement in _CHECKOUT_SCHEMA:
+        if old_version <= 2:
+            for statement in _CHECKOUT_SCHEMA:
+                connection.execute(statement)
+        if old_version <= 3:
+            for statement in _HARDWARE_SPOOL_SCHEMA:
+                connection.execute(statement)
+        for statement in _HARDWARE_RECONCILIATION_SCHEMA:
             connection.execute(statement)
         connection.execute(f"PRAGMA user_version = {_SCHEMA_VERSION}")
 
