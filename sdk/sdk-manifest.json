@@ -188,6 +188,19 @@
         "lot-lineage-and-holds"
       ],
       "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/shipments/tests"
+    },
+    {
+      "id": "substitutions",
+      "directory": "sdk/substitutions",
+      "language": "Python 3.10+",
+      "state": "reference",
+      "capabilities": [
+        "pickup-substitutions",
+        "allergen-comparison",
+        "customer-opt-out",
+        "substitution-approval"
+      ],
+      "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/substitutions/tests"
     }
   ]
 }

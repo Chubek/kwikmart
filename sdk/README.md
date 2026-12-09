@@ -52,6 +52,7 @@ by default.
 | [Fresh Disposition](sdk/fresh/) | Python `sdk.fresh` | Markdown suggestions and approved price snapshots, donation/disposal movement requests, regulatory holds, and production-yield evidence |
 | [Shrink](sdk/shrink/) | Python `sdk.shrink` | Count evidence, timed variance reconciliation, adjustment review, and ledger posting receipts |
 | [Inter-Store Shipments](sdk/shipments/) | Python `sdk.shipments` | Advisory transfer suggestions, reservation → dispatch → partial receipt evidence, in-transit mass-balance reconciliation, and separate loss, damage and cancellation records |
+| [Pickup Substitutions](sdk/substitutions/) | Python `sdk.substitutions` | Customer opt-in/out and fail-closed allergen comparison, advisory substitute ranking, propose → approve → pick → charge evidence, and separate reject/unavailable outcomes |
 
 Each module has its own public entry point and README. Use the root
 `sdk-manifest.json` for machine discovery. The native interfaces use
@@ -74,6 +75,12 @@ in-process C/C++ calls, not pointer serialization across processes.
   commands; it never debits the source, credits the destination, applies a
   hold, or calls a carrier. A destination reads only its own shipment record,
   not the source store's ledger. Suggestions are advisory.
+- **Pickup substitutions:** the substitution SDK records evidence and
+  idempotent requests; it never changes a receipt price, payment
+  authorization, lot or stock state, and never debits stock. Allergen
+  comparison fails closed on missing, stale or conflicting declared evidence
+  and is never labeled allergen-safe. A proposal is advisory until the host
+  approves, picks and charges it.
 - **People, publishing, and suggestions:** leave, compensation, and HR
   reports are reference workflows, not a payroll or employment policy
   engine. Social publishing is not wired to a service. Rules, the
