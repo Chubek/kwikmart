@@ -3,6 +3,7 @@ project(KwikMart VERSION 0.1.0 LANGUAGES C CXX)
 
 include(CTest)
 add_subdirectory(sdk)
+add_subdirectory(app)
 
 set(KWIKMART_TILLY "" CACHE FILEPATH "Trusted Tilly executable for integration tests")
 set(KWIKMART_CEPHYR "" CACHE FILEPATH "Trusted Cephyr executable for integration tests")

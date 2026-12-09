@@ -21,10 +21,10 @@ modules are not evidence of deployment or live integration.
 
 | Workbook area | Repository evidence | Remaining integration work |
 | --- | --- | --- |
-| Application and kernels | `app/kwikmart.tly`, `kernels/`, root `CMakeLists.txt` | Tilly prints three independent snapshots; no durable workflow host or operator queue |
-| Inventory, refill, reorder, categorization | `sdk/sdk/inventory/inventory.hpp`, `inventory.cpp`, `test.cpp` | In-memory C++ ledger; callers must serialize and persist; no lot, hold, reservation, or arbitrary bin state in its event API |
-| Receiving and claims | `sdk/sdk/supply/operations.py`, `sdk/examples/receive.py` | Pure draft calculation; add supplier/PO linkage, line closure/backorders, approvals, persistence, corrections |
-| Checkout and peripherals | `sdk/sdk/pos/kwik_pos.h`, `kwik_pos.c`, `test.c` | In-memory cart and callbacks, simulated tender; add durable attempts, reconciliation, independent device jobs |
+| Application and kernels | `app/kwikmart.tly`, `app/pilot/`, `kernels/` | The SQLite CLI runs the synthetic capstone and checkout queue; Tilly still prints independent snapshots |
+| Inventory, refill, reorder, categorization | `sdk/sdk/inventory/inventory.hpp`, `app/pilot/inventory_bridge.cpp`, `app/pilot/stock.py` | Durable lot views, refill, holds and reservations; reorder and categories are read-only proposals, with no buyer or catalogue approval workflow |
+| Receiving and claims | `sdk/sdk/supply/operations.py`, `app/pilot/receiving.py`, `tests/pilot_receiving.py` | Synthetic PO linkage, backorders, explicit closure, discrepancy and draft persistence; supplier linkage, authenticated approval, and corrections remain |
+| Checkout and peripherals | `sdk/sdk/pos/kwik_pos.h`, `app/pilot/pos_bridge.cpp`, `app/pilot/checkout.py` | Durable simulated tender, reconciliation and independent device jobs; live provider, lane hardware and authenticated roles remain |
 | Cross-language integration | `sdk/examples/receiving_to_checkout.cpp`, `verify_demo.py` | Sequential happy-path fixture; does not establish a transaction across receiving, inventory, and payments |
 | Storage | `sdk/sdk/storage/kwikmart_storage/__init__.py`, `README.md`, `tests/test_storage.py` | Real SQLite and memory adapters; portable API has per-record revisions, not multi-record transactions; remote transport is a fixture |
 | Recall, cold-chain, fresh, transfers, pickup, deposits, shrink, substitutions, production | `sdk/sdk/supply/README.md`, `operations.py`, `fresh.py`, `fulfillment.py`, `tests/test_supply.py` | Deterministic reference proposals, not end-to-end operational state machines |

@@ -12,10 +12,11 @@
   adapters. Start from the existing SDK API rather than copying its policy
   into the Tilly application.
 
-For the next feature, add one Tilly workflow, test its rules with a small
-fixture, and check that invalid or repeated input cannot cause a second
-posting. Before connecting a live adapter, specify authorization, durable
-operation IDs, concurrency checks, and reconciliation after partial failure.
+The [store pilot](store-pilot.md) takes commands through a local CLI and commits
+receipt and movement evidence together. It uses separate transactions for
+simulated tender and device effects. The Tilly sample runs independently.
+Before connecting a live adapter, specify authorization, durable operation IDs,
+concurrency checks, and reconciliation after partial failure.
 Define what gets committed before exposing the workflow to a caller. The
 existing offline examples do not establish atomicity across store, payment,
 and inventory systems.

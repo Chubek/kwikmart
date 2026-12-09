@@ -1,7 +1,8 @@
 # Implementation roadmap
 
-All stages below are proposed work. Execute only after implementation is
-requested. New filenames are placement suggestions, not existing components.
+The synthetic CLI implements the receiving, stock and checkout path and part
+of the recovery gate. Later stages describe the dependency order for the
+broader pilot; their live acceptance gates remain open.
 
 ## Architecture and durable ownership
 
@@ -9,11 +10,12 @@ Use a local modular workflow host with one serialized write authority and a
 transactional database on local disk. Start with a CLI; then expose typed
 commands to a Tilly workflow. Keep kernels pure and SDK rules authoritative.
 
-Recommended integration candidate: a C++17 host using the existing C++ inventory
-and C POS libraries, with a narrow, versioned data exchange to Python receiving
-draft calculations. A P0 spike must validate this and the Tilly bridge before
-committing to the interface. Do not pass C/C++ pointers across processes.
-Existing read-only Tilly snapshots remain supported while that bridge is built.
+For the first receiving slice, use a Python host with a SQLite transaction and
+a narrow subprocess boundary to the existing C++17 inventory ledger. This
+keeps Python receiving calculations in process and uses the existing native
+movement rules without adding native SQLite tooling. Decide the C POS and
+Tilly boundaries when those entry points are integrated. The existing read-only
+Tilly snapshots remain available.
 
 SQLite is the proposed first durable backend. The existing Python adapter does
 not expose the necessary multi-record transaction API. Explicitly design a
@@ -62,10 +64,10 @@ Depends on: the current passing baseline. Owner: integration/contracts lead.
   boundary, Python/native exchange, and optional Tilly bridge. Define one
   versioned command/result format and errors: invalid, unauthorized, conflict,
   insufficient/unavailable stock, retryable, and unknown external outcome.
-- Prove one receiving draft can cross the real language boundary, be checked by
-  existing inventory rules, and return a typed result. Do not copy the receiving
-  or stock calculation into Tilly. Use bounded structured data, not shell text
-  interpolation or an accepted-units-only argument.
+- Prove that a receiving draft can produce a candidate movement that passes
+  the native ledger's validation against committed history. Transfer the item,
+  movement IDs and quantities to the native subprocess without a shell. Keep
+  business calculations in the SDKs.
 - Specify initial schema, operation-key uniqueness, event ordering, revision
   checks, opening stock import, correction links, and migration policy.
 - Choose the supported store/deployment and name approvers for receipt closure,
@@ -75,9 +77,9 @@ Depends on: the current passing baseline. Owner: integration/contracts lead.
 Likely paths: `docs/`, `app/`, `tests/`, root and `sdk/CMakeLists.txt` only where
 the optional bridge/host target requires them.
 
-Exit: a tested thin boundary and reviewed contract; the default baseline still
-passes. A trusted Tilly/Cephyr run is required before calling the Tilly bridge
-verified; absence of those tools is a reported gap, not an implicit pass.
+Exit for the CLI: a tested thin boundary and reviewed contract; the default
+baseline still passes. The later Tilly bridge has its own exit gate: a trusted
+Tilly/Cephyr run.
 
 ## P1 — Durable inventory foundation
 
@@ -109,9 +111,10 @@ rebuild is exact, and an independent reviewer can reproduce the recovery test.
 Depends on: P1. Owner: receiving lead; inventory remains quantity authority.
 
 Entry: CLI receipt workflow, followed by a Tilly workflow using the same command
-contract once its bridge passes. Actors: receiver and authorized discrepancy
-reviewer. Start with an empty store, a GFR SKU, and a synthetic closed PO line
-for 12 cases at 6 units/case and 1,450 cents/case.
+contract once its bridge passes. Actors: receiver and discrepancy reviewer.
+Start with an empty store, a GFR SKU, and an open synthetic PO line for 12 cases
+at 6 units/case and 1,450 cents/case. CLI actor fields are training identifiers;
+live approval requires authenticated roles.
 
 Action: receive 10 cases into a named backroom location and lot, reject none,
 close the line, and record the reviewer. Receiving invokes the existing Python
@@ -131,8 +134,11 @@ contacted and no credit or settlement is created.
   without fabricating a zero-unit ledger movement; the current ledger requires
   positive movement quantities.
 
-Likely paths: `sdk/sdk/supply/operations.py` and its tests for draft policy;
-new receiving workflow/repository code; inventory repository; `app/`; `tests/`.
+Pilot paths: `app/pilot/`, `tests/pilot_receiving.py`, and
+`docs/receiving-pilot.md`. Receipt records include lot and location; the stock
+view uses that journal alongside refill and sale movements. Known-lot
+validation at intake, substitutions, corrections and authenticated approval
+remain unfinished.
 
 Exit: scenarios R1–R5 in `acceptance.md`, including the open-backorder control.
 This is the recommended first deliverable, not an attempt to ship every module.

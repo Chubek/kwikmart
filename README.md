@@ -23,6 +23,11 @@ POS fixture together. The simulated checkout verifies duplicate RFID and
 ledger entries aren't counted twice. Expected result:
 `received=60 sold=2 stock=58 total_cents=258`.
 
+The [local store pilot](docs/store-pilot.md) runs the workbook capstone through a
+SQLite-backed CLI: receive and replay a delivery, then recover a checkout after
+simulated tender and receipt failures. The [receiving walkthrough](docs/receiving-pilot.md)
+covers partial delivery and claim drafts in more detail.
+
 If you have WABT and Node, add `-DKWIKMART_WASM_TESTS=ON` to the configure
 command to test the read-only WASM refill widget.
 

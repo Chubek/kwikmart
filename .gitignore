@@ -3,6 +3,12 @@
 !.aux/
 !.git/
 !.github/
+!/.cursor/
+/.cursor/*
+!/.cursor/hooks.json
+!/.cursor/hooks/
+/.cursor/hooks/*
+!/.cursor/hooks/clang-format.py
 # Prerequisites
 *.d
 
