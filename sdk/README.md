@@ -50,6 +50,7 @@ by default.
 | [Workflow automation](sdk/workflow/) | Python `sdk.workflow` | Event-triggered graphs, registered actions, conditional routing, approvals and SQLite checkpoints |
 | [Cold-Chain](sdk/coldchain/) | Python `sdk.coldchain` | Cooler and freezer telemetry windows, sustained excursions and signal gaps, lot hold requests, and persisted incident review |
 | [Fresh Disposition](sdk/fresh/) | Python `sdk.fresh` | Markdown suggestions and approved price snapshots, donation/disposal movement requests, regulatory holds, and production-yield evidence |
+| [Shrink](sdk/shrink/) | Python `sdk.shrink` | Count evidence, timed variance reconciliation, adjustment review, and ledger posting receipts |
 | [Inter-Store Shipments](sdk/shipments/) | Python `sdk.shipments` | Advisory transfer suggestions, reservation → dispatch → partial receipt evidence, in-transit mass-balance reconciliation, and separate loss, damage and cancellation records |
 
 Each module has its own public entry point and README. Use the root

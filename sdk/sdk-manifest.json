@@ -164,6 +164,18 @@
       "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/fresh/tests"
     },
     {
+      "id": "shrink",
+      "directory": "sdk/shrink",
+      "language": "Python 3.10+",
+      "state": "reference",
+      "capabilities": [
+        "count-evidence",
+        "shrink-reconciliation",
+        "adjustment-review"
+      ],
+      "check": "PYTHONPATH=sdk python3 -B -m unittest discover -s sdk/sdk/shrink/tests"
+    },
+    {
       "id": "shipments",
       "directory": "sdk/shipments",
       "language": "Python 3.10+",

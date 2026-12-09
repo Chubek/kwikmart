@@ -51,6 +51,7 @@ if(BUILD_TESTING)
   kwik_python_suite(workflow .. workflow/tests)
   kwik_python_suite(coldchain .. coldchain/tests)
   kwik_python_suite(fresh .. fresh/tests)
+  kwik_python_suite(shrink .. shrink/tests)
   kwik_python_suite(shipments .. shipments/tests)
 
   add_executable(kwikmart-receiving-to-checkout examples/receiving_to_checkout.cpp)
